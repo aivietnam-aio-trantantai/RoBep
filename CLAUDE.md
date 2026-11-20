@@ -1,0 +1,73 @@
+# Quy tắc dự án — so sánh RoBep gốc và RoBep + RegionBiGRU
+
+## Bằng chứng
+
+- Mọi con số bạn báo cáo phải đến từ một run đã được ghi trong `runs.jsonl`.
+  Nếu một con số không chỉ ra được dòng log tương ứng thì không được báo cáo.
+- Không trích dẫn paper nào mà bạn chưa mở trong phiên làm việc này.
+- Tách riêng phần ĐO ĐƯỢC và phần SUY LUẬN trong mọi báo cáo.
+
+## Repo này: chỉ tin code, không tin comment
+
+Repo RoBep có ít nhất 4 chỗ tài liệu lệch với code:
+- comment `"Save best F1 model"` nhưng code lưu theo MCC (`trainer.py:285`)
+- help của `--val` ghi "combine train+val" nhưng code lấy test làm val
+  (`trainer.py:127-129`)
+- banner và thông báo ghi `k=[1..7]` nhưng code duyệt `[1..14]`
+  (`main.py:166`, `trainer.py:786`, `trainer.py:803`)
+- type hint `-> pd.DataFrame` nhưng hàm trả về tuple (`loading.py:20`)
+
+Vì vậy: khi được hỏi code làm gì, hãy đọc code và trích `file:dòng`.
+Không trả lời dựa trên comment, help text, hay tên biến.
+Nếu không chắc, nói rõ là không chắc. Không đoán.
+
+## Thí nghiệm
+
+- Không bắt đầu một run nào khi `plan.md` chưa ở trạng thái FROZEN và tôi
+  chưa duyệt.
+- Mọi lệnh train phải đúng dạng trong `plan.md` mục 7:
+  `--val --k_list 7 --radii 18`, chạy với `PYTHONHASHSEED=0` và
+  `OMP_NUM_THREADS=4 MKL_NUM_THREADS=4`. Thiếu bất cứ phần nào thì run
+  đó không dùng được.
+- Không bao giờ chạy train thiếu `--val`: thiếu nó thì test set bị dùng
+  làm val (`trainer.py:127-129`).
+- `--k_list 7` chỉ có tác dụng khi bản vá 3 đã được áp dụng
+  (`trainer.py:803`). Kiểm tra bản vá trước mỗi lần chạy.
+- Tập test chỉ dùng ở bước báo cáo cuối cùng. Không dùng test để chọn
+  checkpoint, chọn epoch, chọn k, hay chọn ngưỡng.
+- Không dùng `--split val` ở chế độ eval: `loading.py:137-142` nuốt mất
+  `KeyError` và trả về toàn bộ antigen gồm cả train, mà không báo lỗi.
+- Báo cáo mọi seed đã lên kế hoạch, kể cả seed cho kết quả xấu.
+- Mọi bản vá phải áp dụng y hệt cho cả hai nhánh, và ghi vào `plan.md` mục 8.
+
+## Ba phép kiểm bắt buộc trước mỗi lần train
+
+Repo này có nhiều chỗ hỏng mà không báo lỗi, nên ba phép kiểm này không
+được bỏ qua:
+
+1. `len(dataset) > 0`. `data.py:681-684` nuốt ngoại lệ khi đọc cache và
+   trả về `data_list = []`. Train trên dataset rỗng vẫn chạy và vẫn in ra
+   một con số trông hợp lý.
+2. `sha256` của danh sách train phải khớp giữa mọi run của cả hai nhánh.
+   Nó được in ra ở ô setup. Khác nhau nghĩa là hai nhánh dùng dữ liệu
+   khác nhau, mọi so sánh đều vô nghĩa.
+3. `region_cache` phải khớp với danh sách train đang dùng. Tên file cache
+   không chứa danh sách train, nên cache cũ vẫn được nạp sau khi đổi
+   danh sách. Ô setup giữ một file dấu `.train_hash` để chặn việc này —
+   không được bỏ cơ chế đó.
+
+## Metric
+
+- Metric chính là AUPRC từ `evaluate_model`. Chỉ metric này dùng để kết luận.
+- Checkpoint dùng để báo cáo là `best_auprc_model.bin`, không phải
+  `best_mcc_model.bin`.
+- Không báo cáo các metric nhị phân ở chế độ PROBABILITY như bằng chứng:
+  ngưỡng của chúng bị tối ưu trên chính split đang chấm (`results.py:153`).
+
+## Báo cáo
+
+- Áp dụng đúng decision rule trong `plan.md` mục 4. Không đổi tiêu chí.
+- Nếu kết quả là inconclusive, ghi đúng là inconclusive.
+- Không chạy thêm seed ngoài số đã định trong `plan.md` mục 6.
+- Khi phát hiện vấn đề giữa chừng: ghi vào `plan.md` mục 12 kèm ngày.
+  Không sửa các mục 1-11.
