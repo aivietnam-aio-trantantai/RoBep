@@ -17,7 +17,7 @@ import torch
 from bce.utils.constants import *
 
 # load combined epitopes csv
-def load_epitopes_csv(csv_name: str = "epitopes.csv") -> pd.DataFrame:
+def load_epitopes_csv(csv_name: str = None) -> pd.DataFrame:
     if csv_name is None:
         epitopes_csv = Path(BASE_DIR) / "data" / 'epitopes' / 'epitopes.csv'
     else:

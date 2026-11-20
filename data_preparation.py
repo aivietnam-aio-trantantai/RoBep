@@ -18,8 +18,8 @@ if __name__ == "__main__":
     _, antigens, _ = load_epitopes_csv()
     for id, chain_id in tqdm(antigens, desc="Processing antigens"):
         try:
-            antigen_chain = AntigenChain.from_pdb(chain_id=chain_id, id=id, esm_token=args.esm_token)
-            embeddings, backbone_atoms, rsa, coverage_dict = antigen_chain.data_preparation(override=True)
+            antigen_chain = AntigenChain.from_pdb(chain_id=chain_id, id=id, token=args.esm_token)
+            embeddings, backbone_atoms, rsa, coverage_dict = antigen_chain.data_preparation(override=False)
             
             if embeddings.shape[0] != len(antigen_chain.sequence):
                 print('Length of Embeddings does not match for ', id, chain_id)
