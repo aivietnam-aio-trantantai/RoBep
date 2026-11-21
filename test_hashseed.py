@@ -59,6 +59,7 @@ if len(sys.argv) > 1 and sys.argv[1] == "child":
         "dau3": val[:3],
         "pyhashseed": os.environ.get("PYTHONHASHSEED", "(khong dat)"),
     }))
+    sys.stdout.flush()
     sys.exit(0)
 
 
@@ -78,6 +79,16 @@ def run_children(pyhashseed):
     return out
 
 
+# Phien ban python PHAI in ra. Lat cat val phu thuoc phien ban phu cua python,
+# khong chi phu thuoc PYTHONHASHSEED: do duoc hash('1000_A') voi
+# PYTHONHASHSEED=0 la -8441845281083349708 tren 3.10.22 va
+# -7910106771320278984 tren 3.13. Thieu dong nay thi hai lan chay o hai moi
+# truong conda khac nhau se cho hai hash khac nhau ma khong hieu tai sao.
+print(f"python {sys.version.split()[0]}   hash('1000_A') voi seed=0: ", end="")
+_h = subprocess.run([sys.executable, "-c", "print(hash('1000_A'))"],
+                    capture_output=True, text=True,
+                    env={**os.environ, "PYTHONHASHSEED": "0"}).stdout.strip()
+print(_h)
 print(f"Chia {N_PROT} protein thanh 8:2 voi seed={SEED}, {N_RUN} process moi truong hop.\n")
 
 print("A. KHONG dat PYTHONHASHSEED (giong khi chay 'python main.py' tran)")

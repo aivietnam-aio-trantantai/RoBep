@@ -741,7 +741,7 @@ class SphereGraphDataset(Dataset):
                         all_embeddings2.append(data.embeddings2.numpy())
                 else:
                     # No embeddings2 available, use zeros as placeholder
-                    all_embeddings2.append(np.zeros((data.num_nodes, 1280), dtype=np.float32))  # ESM2 dim
+                    all_embeddings2.append(np.zeros((data.num_nodes, 1), dtype=np.float32))  # ESM2 dim
                 
                 max_nodes = max(max_nodes, data.num_nodes)
                 max_edges = max(max_edges, data.edge_index.shape[1])

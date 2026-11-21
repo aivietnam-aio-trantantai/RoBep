@@ -39,6 +39,12 @@ Nếu không chắc, nói rõ là không chắc. Không đoán.
   trình cho 5 tập val khác nhau). Hai nhánh sẽ train trên hai tập dữ liệu
   khác nhau và không có dòng log nào báo. Run thiếu biến này phải bỏ, dù
   đã chạy xong.
+- **Và `PYTHONHASHSEED=0` một mình chưa đủ.** Lát cắt còn phụ thuộc phiên
+  bản phụ của Python: đo được `hash('1000_A')` với `PYTHONHASHSEED=0` là
+  `-8441845281083349708` trên Python 3.10.22 và `-7910106771320278984`
+  trên Python 3.13. Nên mọi run phải chạy trên cùng một phiên bản phụ
+  Python. Môi trường Kaggle phải được ghim ("pin to original
+  environment"), và phiên bản Python phải ghi vào `env.json` mỗi phiên.
 - Không bao giờ chạy train thiếu `--val`: thiếu nó thì test set bị dùng
   làm val (`trainer.py:127-129`).
 - `--k_list 7` chỉ có tác dụng khi bản vá 3 đã được áp dụng
@@ -50,9 +56,9 @@ Nếu không chắc, nói rõ là không chắc. Không đoán.
 - Báo cáo mọi seed đã lên kế hoạch, kể cả seed cho kết quả xấu.
 - Mọi bản vá phải áp dụng y hệt cho cả hai nhánh, và ghi vào `plan.md` mục 8.
 
-## Sáu phép kiểm bắt buộc trước mỗi lần train
+## Bảy phép kiểm bắt buộc trước mỗi lần train
 
-Repo này có nhiều chỗ hỏng mà không báo lỗi, nên sáu phép kiểm này không
+Repo này có nhiều chỗ hỏng mà không báo lỗi, nên bảy phép kiểm này không
 được bỏ qua:
 
 1. `len(dataset) > 0`. `data.py:681-684` nuốt ngoại lệ khi đọc cache và
@@ -85,6 +91,13 @@ Repo này có nhiều chỗ hỏng mà không báo lỗi, nên sáu phép kiểm
    nào. Hai con số trên đo bằng `check_dims.py` ngày 2026-11-21, và
    `4,758,039` khớp đúng với log run đo trên Kaggle — nên chúng cũng
    là phép kiểm "code trên máy == code trên Kaggle".
+7. **Phiên bản Python và dấu vân tay lát cắt val phải khớp** với giá trị
+   ghi trong `env.json` của phiên đầu tiên. Lát cắt train/val phụ thuộc
+   phiên bản phụ của Python (xem phần Thí nghiệm ở trên), và Kaggle nâng
+   image theo thời gian. 30 run trải qua nhiều phiên cách nhau nhiều
+   ngày, nên đây là chỗ dễ hỏng im lặng nhất của cả thí nghiệm: Python
+   đổi thì hai nhóm run trước và sau không so sánh được, mà không có dòng
+   log nào báo.
 
 ## Metric
 

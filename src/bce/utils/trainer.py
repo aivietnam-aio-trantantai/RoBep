@@ -800,7 +800,7 @@ class Trainer:
         # Extract antigens from validation dataset
         val_antigens = extract_antigens_from_dataset(self.val_loader.dataset)
         
-        k_values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        k_values = list(self.args.k_list)
         k_results = {}
         
         print(f"[INFO] Evaluating {len(val_antigens)} validation antigens with different k values...")

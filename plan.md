@@ -365,6 +365,50 @@ residue.
 (Không sửa bất cứ mục nào ở trên. Mọi phát hiện giữa chừng ghi vào đây,
 kèm ngày, và phân tích thêm phải đánh dấu EXPLORATORY.)
 
+- 2026-11-21: **Lát cắt val còn phụ thuộc PHIÊN BẢN PHỤ CỦA PYTHON, không
+  chỉ `PYTHONHASHSEED`.** Phát hiện khi cùng một `test_hashseed.py`, cùng
+  máy, cùng `seed=0`, cùng `PYTHONHASHSEED=0` lại cho hai hash khác nhau
+  tuỳ môi trường conda. ĐO ĐƯỢC, `hash('1000_A')` với `PYTHONHASHSEED=0`:
+  Python 3.10.22 (Windows, MSVC) → `-8441845281083349708`;
+  Python 3.13.9 (Windows, MSVC) → `-7910106771320278984`;
+  Python 3.13.18 (Linux, Clang) → `-7910106771320278984`.
+  Hai bản 3.13 khác hệ điều hành và khác trình biên dịch cho CÙNG một số,
+  bản 3.10 cho số khác. Nên phụ thuộc là ở phiên bản phụ của Python, không
+  ở hệ điều hành. Lý do có lẽ là Python đổi thuật toán băm chuỗi mặc định
+  từ 3.11; điều đó CHƯA ĐO, chỉ đo được rằng 3.10 khác 3.13.
+  HỆ QUẢ: 30 run trải qua ít nhất hai phiên Kaggle cách nhau nhiều ngày.
+  Kaggle nâng image giữa chừng thì lát cắt đổi và các run trước với sau
+  không so sánh được, mà không có dòng log nào báo. Ba việc chặn, đưa vào
+  ô setup ở bước fork: (a) ghim môi trường Kaggle về "pin to original
+  environment" trong notebook settings; (b) ghi `sys.version` vào
+  `env.json` — ô setup hiện ghi torch, torch_geometric, esm nhưng KHÔNG
+  ghi Python, đó là lỗ hổng vì Python mới là thứ quyết định lát cắt;
+  (c) tính hash danh sách protein val thật một lần trên Kaggle, ghi vào
+  mục này, assert ở đầu mỗi run. Dấu vân tay (c) bắt được cả ba nguyên
+  nhân cùng lúc: thiếu `PYTHONHASHSEED`, danh sách train đổi, Python đổi.
+  ĐÍNH CHÍNH: ở một tin trước mình đã nói hai hash trùng nhau chứng minh
+  lát cắt không phụ thuộc máy. Sai. Chúng trùng vì hai Python đó cùng
+  phiên bản phụ.
+- 2026-11-21: **Mục 8 ghi 4 bản vá, thực tế chỉ 2.** Bảng mục 8 do mình
+  viết và nó sai. Bản vá 1 (`loading.py:20` `csv_name` mặc định) và bản
+  vá 2 (`data_preparation.py:21` `esm_token=`/`override=True`) mô tả
+  những thay đổi mà upstream VỐN ĐÃ đúng — kiểm lại trên repo ở commit
+  `eef59a39`: `loading.py:20` đã là `csv_name: str = None`,
+  `data_preparation.py:21-22` đã là `token=` và `override=False`, và cả
+  hai file đều không bị sửa theo `git status`. Tìm `csv_name` khắp repo
+  cũng không thấy định nghĩa nào mang mặc định `"epitopes.csv"`. Thực tế
+  chỉ có 2 chỗ sửa mã nguồn: `data.py` zeros 1280→1 và `trainer.py`
+  k_list. Ô setup Kaggle cũng chỉ có 3 lệnh `patch()`, trong đó lệnh
+  `loading.py` rơi vào nhánh "đã vá từ trước, bỏ qua" nên không làm gì,
+  và `data_preparation.py` không có trong ô setup. Mục 8 giữ nguyên vì
+  đã đóng băng; bảng đúng là 2 dòng cuối của nó.
+- 2026-11-21: Hàm `patch()` trong ô setup Kaggle ném `SystemExit` ở nhánh
+  `else` khi không tìm thấy đoạn cần vá, và `assert count == 1` khi tìm
+  thấy. Nên không bản vá nào có thể âm thầm không áp. Ô setup chạy xong
+  và in `env.json`, vậy hai bản vá thật đã áp — đây là bằng chứng TRỰC
+  TIẾP. ĐÍNH CHÍNH: trước đó mình đã nêu khả năng `patch()` im lặng bỏ
+  qua và nói bằng chứng cho bản vá 3 chỉ là gián tiếp (bước k-opt mất 0.7
+  phút). Lo ngại đó không có cơ sở.
 - 2026-11-21: **Lát cắt val phụ thuộc `PYTHONHASHSEED`, không chỉ phụ
   thuộc seed.** Chi tiết và số đo ở mục 10 phép kiểm 1. Ghi ở đây hai
   hệ quả cho cách đọc kết quả. Một: comment `data.py:1258`
