@@ -5,6 +5,7 @@ import torch
 import torch.nn as nn
 from torch_scatter import scatter_softmax, scatter_sum
 from torch_geometric.data import Data, Batch
+from torch_geometric.utils import to_dense_batch       
 
 from .dihedral import DihedralFeatures
 from .EGNN import EGNNLayer
@@ -12,6 +13,48 @@ from .pooling import AttentionPooling, AddPooling
 from .activation import get_activation
 from .baseline import EP
 
+
+class RegionBiGRU(nn.Module):
+    """BiGRU chay rieng trong tung vung.
+
+    Thu tu node = thu tu covered_indices (utils.py:217), va covered_indices
+    duoc tao bang np.unique(...) (antigen.py:651) nen luon tang dan.
+    Do them tren 2000 do thi tap test: 0 cai bi lech.
+    Vi vay thu tu node CHINH LA thu tu chuoi, khong can sap lai.
+    """
+    def __init__(self, in_dim: int, hidden: int = 64, gap_dim: int = 16):
+        super().__init__()
+        self.gap_enc = nn.Linear(1, gap_dim)
+        self.gru = nn.GRU(in_dim + gap_dim, hidden,
+                          batch_first=True, bidirectional=True)
+        self.out_dim = 2 * hidden
+
+    def forward(self, h, batch, covered_indices):
+        # Batch -> covered_indices la list cua list.
+        # Data don (duong du phong antigen.py:1027) -> list phang cac so nguyen.
+        if len(covered_indices) and not hasattr(covered_indices[0], "__len__"):
+            covered_indices = [covered_indices]
+        if batch is None:
+            batch = torch.zeros(h.size(0), dtype=torch.long, device=h.device)
+
+        idx = torch.cat([torch.as_tensor(ci, dtype=torch.float32, device=h.device)
+                         for ci in covered_indices])
+        assert idx.numel() == h.size(0), \
+            f"[RegionBiGRU] covered_indices {idx.numel()} node != h {h.size(0)} node"
+
+        gap = torch.ones_like(idx)
+        same = batch[1:] == batch[:-1]        # chan khoang nhay ro qua ranh gioi vung
+        gap[1:] = torch.where(same, idx[1:] - idx[:-1], torch.ones_like(idx[1:]))
+        assert (gap >= 1).all(), "[RegionBiGRU] covered_indices khong tang dan"
+        gap_feat = self.gap_enc(torch.log(gap.clamp(min=1.0)).unsqueeze(-1))
+
+        dense, mask = to_dense_batch(torch.cat([h, gap_feat], dim=-1), batch)
+        packed = nn.utils.rnn.pack_padded_sequence(
+            dense, mask.sum(1).cpu(), batch_first=True, enforce_sorted=False)
+        out, _ = self.gru(packed)
+        out, _ = nn.utils.rnn.pad_packed_sequence(
+            out, batch_first=True, total_length=dense.size(1))
+        return out[mask]                      # [N, 2*hidden], dung thu tu ban dau
 class RoBep(nn.Module):
     """
     Refined Graph Epitope Predictor with optional EGNN layer skipping for ablation.
@@ -43,6 +86,10 @@ class RoBep(nn.Module):
         out_dropout: float = 0.2,
         use_egnn: bool = True,  # NEW: toggle for EGNN layer usage
         encoder: str = 'esmc',
+        # encoder: str = 'esmc',
+        use_region_gru: bool = False,     
+        gru_hidden: int = 64,            
+        gap_dim: int = 16,                
     ):
         super().__init__()
         self.use_egnn = use_egnn
@@ -130,6 +177,16 @@ class RoBep(nn.Module):
         if addition and self.use_egnn:
             assert self.node_dims[0] == self.node_dims[-1], "Node dimension mismatch for addition"
             self.final_node_dim = self.node_dims[0]
+
+        # Nhanh BiGRU trong vung. Dat SAU khi final_node_dim da chot va
+        # TRUOC khi tinh node_classifier_input_dim, de graph_pool,
+        # global_predictor va node_classifier tu dong gian theo.
+        self.use_region_gru = use_region_gru
+        self.gru_hidden     = gru_hidden
+        self.gap_dim        = gap_dim
+        if use_region_gru:
+            self.region_gru = RegionBiGRU(self.final_node_dim, gru_hidden, gap_dim)
+            self.final_node_dim += self.region_gru.out_dim
             
         # Calculate node classifier input dimension based on fusion type
         if fusion_type == 'concat':
@@ -237,6 +294,11 @@ class RoBep(nn.Module):
             h = torch.cat([x, h], dim=-1)
         elif self.addition and self.use_egnn:
             h = h + x
+
+        if self.use_region_gru:
+            ci = getattr(data, "covered_indices", None)
+            assert ci is not None, "[RoBep] thieu covered_indices, RegionBiGRU khong chay duoc"
+            h = torch.cat([h, self.region_gru(h, batch, ci)], dim=-1)
 
         graph_feats = self.graph_pool(h, batch)
         global_pred = self.global_predictor(graph_feats).squeeze(-1)
@@ -431,7 +493,10 @@ class RoBep(nn.Module):
             'node_layers': self.node_layers,
             'out_dropout': self.out_dropout,
             'use_egnn': self.use_egnn,
-            'encoder': self.encoder
+            'encoder': self.encoder,
+            'use_region_gru': self.use_region_gru,     
+            'gru_hidden': self.gru_hidden,             
+            'gap_dim': self.gap_dim  
         }
         
         

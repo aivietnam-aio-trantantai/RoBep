@@ -71,6 +71,11 @@ def parse_args():
     # Model architecture arguments
     parser.add_argument("--in_dim", type=int, default=2560, help="Input feature dimension (ESM embedding size)")
     parser.add_argument("--encoder", type=str, default="esmc", choices=["esmc", "esm2"], help="Encoder type")
+    # Nhanh BiGRU trong vung (plan.md muc 7)
+    parser.add_argument("--use_region_gru", action="store_true",
+                        help="Bat nhanh RegionBiGRU trong tung vung")
+    parser.add_argument("--gru_hidden", type=int, default=64)
+    parser.add_argument("--gap_dim", type=int, default=16)
     parser.add_argument("--node_dims", type=int, nargs="+", default=[512, 256, 256], help="Node feature dimensions for EGNN layers")
     parser.add_argument("--edge_dim", type=int, default=32, help="Edge feature dimension")
     parser.add_argument("--dropout", type=float, default=0.4, help="Dropout rate")
