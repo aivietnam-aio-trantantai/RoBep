@@ -1,10 +1,15 @@
 # plan.md — RoBep gốc vs RoBep + RegionBiGRU
 
-**Trạng thái: CHƯA FREEZE.** Còn thiếu 2 mục: số seed N (mục 6) và 3 phép
-kiểm chứng bắt buộc (mục 10). Điền xong 2 mục đó mới freeze.
-Mọi thay đổi sau khi freeze phải ghi vào mục 12 kèm ngày và lý do.
+**Trạng thái: FROZEN ngày 2026-11-21.** Các mục 1-9 và 11 đã chốt trước
+khi có bất kỳ kết quả so sánh nào, và KHÔNG được sửa. Mọi phát hiện hay
+thay đổi về sau ghi vào mục 12, kèm ngày và lý do; phân tích phát sinh
+thêm phải đánh dấu EXPLORATORY.
+
+Mục 10 không phải quyết định mà là danh sách kiểm tra phải hoàn thành
+TRƯỚC khi chạy run thật. Chưa tick đủ 3 mục thì chưa được bắt đầu.
 
 Ngày tạo: 2026-11-16
+Ngày freeze: 2026-11-21
 Người chịu trách nhiệm: Trần Tấn Tài
 
 ---
@@ -71,9 +76,9 @@ ngân sách hiện có để đo được).
 
 ## 6. Seed và ngân sách
 
-    Số seed mỗi nhánh N = ____        <- ĐIỀN SAU KHI ĐO
-    Danh sách seed      = 0 .. N-1    <- giống hệt nhau ở cả hai nhánh
-    Tổng số run         = 2N
+    Số seed mỗi nhánh N = 15
+    Danh sách seed      = 0, 1, 2, ..., 14   (giống hệt nhau ở cả hai nhánh)
+    Tổng số run         = 30
 
 Ngân sách Kaggle: 30 giờ GPU mỗi tuần, 12 giờ mỗi session, đĩa tối đa
 57.6 GiB, RAM 30 GiB, 2× Tesla T4 (14.6 GiB mỗi cái).
@@ -88,12 +93,53 @@ tập train 574 protein ghi được 14.1 GB thì OOM ở mốc RAM 30.9 GiB. Th
 nữa `create_data_loader` dựng cả train lẫn test cùng lúc (`data.py:1368-1377`).
 Đó là lý do của hai sai lệch ở mục 7.
 
-Đo được từ lần chạy đo:
-    Dựng cache train (250 protein, 1 bán kính) : ____ phút
-    Mỗi epoch                                   : ____ phút
-    Khối tối ưu k                               : ____ phút
-    RAM đỉnh                                    : ____ GiB / 30 GiB
-    Ước tính một run đầy đủ                     : ____ giờ
+Đo được từ lần chạy đo ngày 2026-11-21 (`measure_r18.log`, seed 0,
+N_TRAIN=250, radii=[18], 2 epoch, Tesla T4):
+
+    Khởi động                       :  0.8 phút
+    Dựng cache (train + test)       : 32.0 phút   (Data loading time: 1921.14 s)
+    Mỗi epoch (train + validation)  :  0.7 phút   (đo 2 lần, giống nhau)
+    Tối ưu k (1 giá trị, sau vá 3)  :  0.7 phút
+    2 lần eval trên test            :  3.1 phút
+    Tổng                            : 38.3 phút   (mã thoát 0)
+    RAM đỉnh                        : 21.8 GiB / 30 GiB
+    VRAM đỉnh                       : 11886 MiB / 15360 MiB  (chỉ tiến trình con)
+    Kích thước cache                :  9.58 GiB  (train 5.90 + test 3.67)
+
+Lần chạy đo thứ hai (2026-11-21, NẠP cache thay vì dựng) — ĐÂY là bộ số
+dùng để lập ngân sách, vì mọi run thật đều nạp cache (xem mục 7):
+
+    Chép cache từ Kaggle Dataset    :  1.2 phút  (9.58 GiB trong 74 s)
+    Nạp cache vào RAM               :  3.6 phút  (Data loading time: 218.91 s)
+    Mỗi epoch (train + validation)  :  0.45 phút
+    Tối ưu k                        :  0.7 phút
+    2 lần eval trên test            :  3.9 phút
+    Tổng run 2 epoch                :  9.8 phút  (mã thoát 0)
+    RAM đỉnh                        : 15.4 GiB / 30 GiB
+    VRAM đỉnh                       : 10596 MiB / 15360 MiB
+    Train / Val / Test samples      : 7.658 / 4.019 / 9.472
+    Số đồ thị trong cache           : train 28.700, test 17.759
+
+Ước tính một run đầy đủ 120 epoch khi đã có cache:
+    3.6 + 120 × 0.45 + 0.7 + 3.9 = **62 phút**
+
+Setup (clone, vá, cài gói, chép cache) 6.4 phút, tính một lần mỗi session.
+
+Early stopping `patience=15` có thể dừng trước 120 epoch, nên đây là cận trên.
+
+Ngân sách tổng với N=15, chạy song song 2 GPU:
+    15 cặp × ~62 phút ≈ 15.5 giờ, trong hạn mức 30 giờ/tuần.
+    Giới hạn session 12 giờ cho phép ~11 cặp, nên cần 2 session.
+    Còn dư ~14.5 giờ cho hỏng hóc, chạy lại, và nhánh BiGRU chậm hơn.
+
+Cache đã lưu thành Kaggle Dataset `robep-cache-r18-250`, kèm `env.json`
+chứa commit, patch_hash, train_hash. Mọi run sau gắn dataset này và bỏ
+qua 32 phút dựng cache.
+
+Hai GPU cho phép chạy song song baseline trên device 0 và RegionBiGRU
+trên device 1. Kaggle tính hạn mức theo thời gian session chứ không
+theo từng GPU, nên 2N run chỉ tốn N lần thời gian. Với N=10:
+10 cặp × ~1.6 giờ ≈ 16 giờ, vừa trong 30 giờ/tuần.
 
 ## 7. Cấu hình — giống hệt nhau ở cả hai nhánh
 
@@ -114,7 +160,8 @@ RegionBiGRU vẫn hợp lệ; chỉ mất tính so sánh với số công bố c
       không đụng tới, nên không tạo rò rỉ dữ liệu. Tập con lấy bằng
       `sorted()` rồi `random.Random(12345).shuffle()` nên xác định; mọi
       run phải in ra cùng một `sha256` của danh sách train.
-      sha256 danh sách train = ____________  <- ĐIỀN SAU LẦN CHẠY ĐẦU
+      sha256 danh sách train = 82a241897ca0
+      sha256 các bản vá (patch_hash) = 1e855bac91ea
 
 `PYTHONHASHSEED=0` là bắt buộc: `data.py:1253-1264` shuffle một `set`,
 nên không cố định hash seed thì cùng seed vẫn cho tập val khác nhau
@@ -129,6 +176,25 @@ undersample 0.5, scheduler cosine_restart, gradnorm true.
 
 Eval: `--radius 18.0 --k 7 --split test`, dùng
 `best_auprc_model.bin` (xem mục 9).
+
+**S3 — BẮT BUỘC NẠP CACHE, KHÔNG BAO GIỜ ĐỂ RUN TỰ DỰNG.**
+`SphereGraphDataset.__init__` (`data.py:489-497`) đi một trong hai đường:
+có file cache thì `_load_cache()`, không có thì `_build_dataset()`. Nhưng
+`zero_ratio` và `undersample` CHỈ được áp dụng trong `_load_cache_hdf5`
+(`data.py:795-859`), không áp dụng lúc dựng. Đo được, cùng seed 0 cùng
+250 protein: lần dựng cho Val samples 6.304 và 175 batch train mỗi epoch;
+lần nạp cho 4.019 và 120 batch. Tỉ lệ 4019/6304 = 0.638, khớp với
+`zero_ratio=0.3`.
+
+Nghĩa là một run tự dựng cache train trên tập dữ liệu KHÁC với một run
+nạp cache, và không báo lỗi gì. Mọi run phải gắn Kaggle Dataset
+`robep-cache-r18-250` và chép cache vào trước khi chạy. Ô setup kiểm
+`env.json["train_hash"]` của dataset khớp với `train_hash` hiện tại, và
+dừng hẳn nếu lệch.
+
+**Số luồng CPU thực tế là 2, không phải 4.** Dù đặt `OMP_NUM_THREADS=4`,
+`torch.get_num_threads()` báo 2. Không ảnh hưởng tính công bằng vì cả hai
+nhánh đều như vậy, nhưng mỗi run phải in ra con số này và nó phải là 2.
 
 **Môi trường phải ghi lại cho mỗi run:** tên GPU, số CPU thread
 (`torch.set_num_threads()` đặt cố định và giống nhau ở hai nhánh), phiên
@@ -238,15 +304,26 @@ residue.
    mục 7). Số tuyệt đối sẽ thấp hơn bài báo và không dùng để so với kết
    quả công bố. So sánh giữa hai nhánh không bị ảnh hưởng vì cả hai dùng
    đúng cùng một tập dữ liệu và cùng cấu hình.
-6. **Cache region không mang danh sách train trong tên file.**
+6. **Một bán kính dùng lớp Dataset khác với nhiều bán kính.**
+   `create_datasets` trả về `SphereGraphDataset` khi `len(radii)==1` và
+   `MultiRadiusGraphDataset` khi nhiều hơn (`data.py:1121-1139`). Vì sai
+   lệch S1 cố định một bán kính, cả hai nhánh đều đi qua
+   `SphereGraphDataset`, nên so sánh không bị ảnh hưởng. Nhưng số đo về
+   thời gian và bộ nhớ ở mục 6 chỉ đúng cho đường chạy một bán kính.
+7. **Cache region không mang danh sách train trong tên file.**
    `data.py` đặt tên `region_cache/sphere_r{radius}/train_dataset_complete.h5`,
    nên nếu danh sách train đổi mà cache cũ còn đó thì code nạp lại cache
    cũ, không báo gì. Ô setup chặn bằng một file dấu `.train_hash`: hash
    khác thì xoá cache. Phải giữ cơ chế này trong mọi lần chạy.
-7. **Cache hỏng không báo lỗi.** `data.py:681-684` nuốt ngoại lệ khi đọc
+8. **Cache hỏng không báo lỗi.** `data.py:681-684` nuốt ngoại lệ khi đọc
    cache và trả về `data_list = []`. Train trên dataset rỗng vẫn chạy và
    vẫn in ra con số. Phải kiểm `len(dataset) > 0` trước mỗi lần train.
-8. **Tài liệu trong repo lệch với code ở ít nhất 4 chỗ** (`"Save best F1
+9. **Đường dựng cache và đường nạp cache cho hai tập dữ liệu khác nhau**
+   (xem S3, mục 7). Kết quả trong báo cáo đến từ đường nạp cache, tức
+   tập đã lọc theo `zero_ratio=0.3` và `undersample=0.5`. Các số đo thời
+   gian của lần chạy đầu ngày 2026-11-21 (dựng cache) đã bị loại khỏi
+   mục 6 vì lý do này.
+10. **Tài liệu trong repo lệch với code ở ít nhất 5 chỗ** (`"Save best F1
    model"` nhưng lưu theo MCC; help `--val` ghi "combine train+val" nhưng
    lấy test làm val; banner và thông báo ghi k=[1..7] nhưng code duyệt
    [1..14]; type hint `-> pd.DataFrame` nhưng trả về tuple). Trong repo
@@ -257,4 +334,15 @@ residue.
 (Không sửa bất cứ mục nào ở trên. Mọi phát hiện giữa chừng ghi vào đây,
 kèm ngày, và phân tích thêm phải đánh dấu EXPLORATORY.)
 
+- 2026-11-21: Phát hiện đường dựng cache bỏ qua lọc `zero_ratio`, trong
+  khi đường nạp cache có lọc. Đã thành quy tắc S3 ở mục 7 và giới hạn 9
+  ở mục 11. Phát hiện này đến TRƯỚC khi freeze nên được đưa thẳng vào
+  kế hoạch, không phải sửa sau freeze.
+- 2026-11-21: Lần chạy đo ngân sách (2 epoch, seed 0) kết thúc bằng
+  `evaluate_model(split="test")` do `trainer.py:331-341` luôn gọi nó. Vì
+  vậy `measure_r18.log` CÓ chứa metric trên tập test. Những con số đó
+  đến từ một mô hình huấn luyện 2 epoch, KHÔNG phải kết quả, và KHÔNG
+  được ghi vào `runs.jsonl` hay báo cáo ở bất cứ đâu. Thứ duy nhất lấy
+  từ lần chạy đó là thời gian, bộ nhớ, và xác nhận rằng bản vá 3 hoạt
+  động (log chỉ in một dòng `Testing k=7...` thay vì 14 dòng).
 - 

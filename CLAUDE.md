@@ -40,9 +40,9 @@ Nếu không chắc, nói rõ là không chắc. Không đoán.
 - Báo cáo mọi seed đã lên kế hoạch, kể cả seed cho kết quả xấu.
 - Mọi bản vá phải áp dụng y hệt cho cả hai nhánh, và ghi vào `plan.md` mục 8.
 
-## Ba phép kiểm bắt buộc trước mỗi lần train
+## Năm phép kiểm bắt buộc trước mỗi lần train
 
-Repo này có nhiều chỗ hỏng mà không báo lỗi, nên ba phép kiểm này không
+Repo này có nhiều chỗ hỏng mà không báo lỗi, nên năm phép kiểm này không
 được bỏ qua:
 
 1. `len(dataset) > 0`. `data.py:681-684` nuốt ngoại lệ khi đọc cache và
@@ -55,6 +55,13 @@ Repo này có nhiều chỗ hỏng mà không báo lỗi, nên ba phép kiểm n
    không chứa danh sách train, nên cache cũ vẫn được nạp sau khi đổi
    danh sách. Ô setup giữ một file dấu `.train_hash` để chặn việc này —
    không được bỏ cơ chế đó.
+4. **Run phải NẠP cache, không được tự dựng** (plan.md mục 7, sai lệch
+   S3). Đường dựng bỏ qua lọc `zero_ratio`, đường nạp thì không, nên hai
+   đường cho hai tập dữ liệu khác nhau mà không báo gì. Dấu hiệu nhận
+   biết trong log: `Data loading time` khoảng 219 giây là nạp, khoảng
+   1921 giây là đang dựng — thấy con số lớn thì DỪNG run đó lại.
+5. `torch.get_num_threads()` phải bằng **2**. Ô đo in ra con số này
+   trước khi chạy. Khác đi nghĩa là điều kiện chạy đã đổi.
 
 ## Metric
 
