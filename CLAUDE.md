@@ -40,9 +40,9 @@ Nếu không chắc, nói rõ là không chắc. Không đoán.
 - Báo cáo mọi seed đã lên kế hoạch, kể cả seed cho kết quả xấu.
 - Mọi bản vá phải áp dụng y hệt cho cả hai nhánh, và ghi vào `plan.md` mục 8.
 
-## Năm phép kiểm bắt buộc trước mỗi lần train
+## Sáu phép kiểm bắt buộc trước mỗi lần train
 
-Repo này có nhiều chỗ hỏng mà không báo lỗi, nên năm phép kiểm này không
+Repo này có nhiều chỗ hỏng mà không báo lỗi, nên sáu phép kiểm này không
 được bỏ qua:
 
 1. `len(dataset) > 0`. `data.py:681-684` nuốt ngoại lệ khi đọc cache và
@@ -62,6 +62,19 @@ Repo này có nhiều chỗ hỏng mà không báo lỗi, nên năm phép kiểm
    1921 giây là đang dựng — thấy con số lớn thì DỪNG run đó lại.
 5. `torch.get_num_threads()` phải bằng **2**. Ô đo in ra con số này
    trước khi chạy. Khác đi nghĩa là điều kiện chạy đã đổi.
+6. **Số tham số trong log phải khớp với nhánh đang chạy.** Dòng
+   `RoBep total params:` phải in ra:
+   - nhánh gốc: `4,758,039`
+   - nhánh BiGRU: `5,725,239`
+
+   Nhánh BiGRU mà in ra `4,758,039` nghĩa là cờ `--use_region_gru`
+   không ăn, và bạn đang train baseline trong khi tưởng là đang train
+   BiGRU. Đây là chỗ hỏng im lặng nhất của repo: `get_model`
+   (`RoBep.py:529-532`) lấy giá trị mặc định cho mọi tham số không có
+   trong argparse và không cảnh báo, nên gõ sai tên cờ không gây lỗi
+   nào. Hai con số trên đo bằng `check_dims.py` ngày 2026-11-21, và
+   `4,758,039` khớp đúng với log run đo trên Kaggle — nên chúng cũng
+   là phép kiểm "code trên máy == code trên Kaggle".
 
 ## Metric
 

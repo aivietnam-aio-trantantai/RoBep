@@ -296,10 +296,16 @@ residue.
    train đếm node theo từng region (một residue nằm trong nhiều region bị
    đếm nhiều lần, không gộp theo protein), còn AUPRC lúc báo cáo đã gộp
    top-k. Hai đại lượng tương quan nhưng không trùng.
-4. **Confound số tham số.** RegionBiGRU thêm ~330k tham số và nới
-   `node_classifier` từ 1538→769 thành 1794→897. Nếu BiGRU thắng, chưa
-   tách được "nhờ BiGRU" với "nhờ model to hơn". Nếu ngân sách cho phép,
-   thêm nhánh đối chứng cùng số tham số.
+4. **Confound số tham số — nặng hơn sơ đồ v2 ghi.** Sơ đồ ghi "≈330k,
+   chủ yếu là BiGRU", nhưng đó chỉ là phần GRU. Đo thật bằng
+   `check_dims.py` ngày 2026-11-21: baseline 4.758.039 tham số, nhánh
+   BiGRU 5.725.239, chênh **967.200 = +20.3%**. Phân rã:
+   GRU 326.784 + `gap_enc` 32 + `AttentionPooling` 106.688 +
+   `global_predictor` 106.688 + `node_classifier` 426.752 +
+   `LayerNorm` 256. Cộng lại đúng 967.200, không dư tham số nào.
+   Nếu BiGRU thắng, chưa tách được "nhờ cơ chế BiGRU" với "nhờ model
+   to hơn 20%". Nếu ngân sách cho phép, thêm nhánh đối chứng cùng số
+   tham số (ví dụ nới `node_dims` của baseline cho bằng).
 5. **Huấn luyện ở một bán kính và trên 250 protein** (sai lệch S1 và S2,
    mục 7). Số tuyệt đối sẽ thấp hơn bài báo và không dùng để so với kết
    quả công bố. So sánh giữa hai nhánh không bị ảnh hưởng vì cả hai dùng
@@ -334,6 +340,22 @@ residue.
 (Không sửa bất cứ mục nào ở trên. Mọi phát hiện giữa chừng ghi vào đây,
 kèm ngày, và phân tích thêm phải đánh dấu EXPLORATORY.)
 
+- 2026-11-21: **Đường dự phòng của eval có thể âm thầm vứt bỏ region.**
+  `antigen.py:1020` bắt lỗi của đường chạy theo batch rồi chuyển sang xử
+  lý từng graph một (`:1027-1029`), đưa thẳng một `Data` đơn vào model.
+  Khi đó `covered_indices` là list phẳng các số nguyên chứ không phải
+  list của list, nên `RegionBiGRU` bản đầu sẽ ném lỗi. Lỗi đó bị
+  `except Exception as e2` ở `:1044` bắt, region bị bỏ qua, và thông báo
+  chỉ in khi `verbose=True` — mà `results.py:66` gọi với `verbose=False`.
+  Hậu quả nếu không sửa: region bị loại lặng lẽ, CHỈ ở nhánh BiGRU, nên
+  hai nhánh được chấm trên hai tập region khác nhau mà không có dòng lỗi
+  nào. Đã sửa: `RegionBiGRU.forward` nhận cả hai dạng `covered_indices`
+  và xử lý `batch is None`. Ghi lại ở đây vì đây là loại hỏng mà kế
+  hoạch này được viết ra để chặn.
+- 2026-11-21: `get_model` (`RoBep.py:529-532`) lặng lẽ lấy giá trị mặc
+  định cho mọi tham số không có trong argparse, không cảnh báo. Gõ sai
+  tên cờ `--use_region_gru` sẽ cho ra một run baseline mà tưởng là
+  BiGRU. Chặn bằng phép kiểm số tham số trong log (xem CLAUDE.md).
 - 2026-11-21: Phát hiện đường dựng cache bỏ qua lọc `zero_ratio`, trong
   khi đường nạp cache có lọc. Đã thành quy tắc S3 ở mục 7 và giới hạn 9
   ở mục 11. Phát hiện này đến TRƯỚC khi freeze nên được đưa thẳng vào
