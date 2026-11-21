@@ -9,13 +9,18 @@
 
 ## Repo này: chỉ tin code, không tin comment
 
-Repo RoBep có ít nhất 4 chỗ tài liệu lệch với code:
+Repo RoBep có ít nhất 5 chỗ tài liệu lệch với code:
 - comment `"Save best F1 model"` nhưng code lưu theo MCC (`trainer.py:285`)
 - help của `--val` ghi "combine train+val" nhưng code lấy test làm val
   (`trainer.py:127-129`)
 - banner và thông báo ghi `k=[1..7]` nhưng code duyệt `[1..14]`
   (`main.py:166`, `trainer.py:786`, `trainer.py:803`)
 - type hint `-> pd.DataFrame` nhưng hàm trả về tuple (`loading.py:20`)
+- comment `# Set random seed for reproducible split` (`data.py:1258`)
+  nhưng lát cắt KHÔNG tái lập được: `data.py:1254` đọc thứ tự ra từ một
+  `set` chuỗi trước khi shuffle, và thứ tự đó đổi theo từng tiến trình.
+  Đo được: không có `PYTHONHASHSEED` thì 5/5 tiến trình cùng seed cho 5
+  tập val khác nhau (`test_hashseed.py`, 2026-11-21).
 
 Vì vậy: khi được hỏi code làm gì, hãy đọc code và trích `file:dòng`.
 Không trả lời dựa trên comment, help text, hay tên biến.
@@ -29,6 +34,11 @@ Nếu không chắc, nói rõ là không chắc. Không đoán.
   `--val --k_list 7 --radii 18`, chạy với `PYTHONHASHSEED=0` và
   `OMP_NUM_THREADS=4 MKL_NUM_THREADS=4`. Thiếu bất cứ phần nào thì run
   đó không dùng được.
+- **`PYTHONHASHSEED=0` không phải tùy chọn.** Thiếu nó, lát cắt train/val
+  đổi theo từng tiến trình dù cùng seed (`data.py:1254`, đo được 5/5 tiến
+  trình cho 5 tập val khác nhau). Hai nhánh sẽ train trên hai tập dữ liệu
+  khác nhau và không có dòng log nào báo. Run thiếu biến này phải bỏ, dù
+  đã chạy xong.
 - Không bao giờ chạy train thiếu `--val`: thiếu nó thì test set bị dùng
   làm val (`trainer.py:127-129`).
 - `--k_list 7` chỉ có tác dụng khi bản vá 3 đã được áp dụng

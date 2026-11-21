@@ -262,19 +262,44 @@ residue.
 
 ## 10. Phải kiểm chứng TRƯỚC khi chạy thật
 
-- [ ] **Tập val có tái lập được không.** `data.py:1253-1264` shuffle một
-      `set`, nên thứ tự trước khi shuffle có thể khác nhau giữa các tiến
-      trình dù cùng seed. Đã chặn bằng `PYTHONHASHSEED=0` trong môi
-      trường của tiến trình train (mục 7). CÒN PHẢI KIỂM CHỨNG: chạy 2
-      tiến trình riêng biệt cùng seed, in danh sách protein của val, so
-      sánh. Nếu vẫn khác nhau thì phải sắp xếp danh sách trước khi
-      shuffle (thêm một bản vá nữa).
-- [ ] **Thứ tự residue trong RegionBiGRU.** Sơ đồ v2 ghi rõ: đồ thị bất
-      biến với thứ tự nút nhưng BiGRU thì không. Phải sắp theo
-      `covered_indices` nhất quán giữa train và inference. Viết một test
-      riêng: cùng một vùng, đảo thứ tự nút đầu vào, đầu ra phải không đổi.
-- [ ] **Vùng chỉ có 1 residue.** Chuỗi dài 1, không có khoảng nhảy. Kiểm
-      tra không lỗi và không trả về NaN.
+- [x] **Tập val có tái lập được không — PHẦN CƠ CHẾ, xong 2026-11-21.**
+      `data.py:1243` tạo một `set` của chuỗi, `data.py:1254`
+      `list(protein_keys)` đọc nó ra, `data.py:1260-1261` mới
+      `random.seed(seed)` rồi `random.shuffle`. Seed chỉ cố định phép
+      hoán vị, không cố định danh sách bị hoán vị; thứ tự lặp của `set`
+      chuỗi phụ thuộc hàm băm mà CPython gieo lại mỗi tiến trình.
+      ĐO ĐƯỢC (`test_hashseed.py`, bản sao y nguyên logic đó chạy trên
+      250 khoá giả, 5 tiến trình mỗi trường hợp):
+      không đặt `PYTHONHASHSEED` → **5/5 tập val khác nhau** ở cùng
+      `seed=0` (hash 46e817bf72c9, 06fadb58872b, b260f2c5a506,
+      79eed980a8ec, 53c28c2e5ddc); đặt `PYTHONHASHSEED=0` → **5/5 giống
+      nhau** (hash 5ddf53c6efa9). Nên `PYTHONHASHSEED=0` ở mục 7 là
+      điều kiện cần để thí nghiệm có nghĩa, không phải đề phòng.
+      CÒN LẠI (làm trên Kaggle trước 30 run thật): gọi
+      `create_data_loader(val=True, seed=0)` trong 2 tiến trình riêng
+      với `PYTHONHASHSEED=0`, in danh sách protein val thật, so sánh.
+      Phần đã đo ở trên là cơ chế trên khoá giả, chưa phải đầu-cuối trên
+      dữ liệu thật.
+- [x] **Thứ tự residue trong RegionBiGRU — xong 2026-11-21.**
+      LƯU Ý: tiêu chí ghi trong mục này ban đầu ("đầu ra phải không
+      đổi") là ngược. Xem mục 12, ngày 2026-11-21.
+      ĐO ĐƯỢC (`test_region_gru.py`, 8/8 phép kiểm qua):
+      đảo thứ tự nút mà giữ `covered_indices` tăng dần → đầu ra lệch
+      **0.537** so với đầu ra cũ bị đảo theo, tức BiGRU đọc chuỗi thật.
+      Đổi khoảng cách residue (gap 1 → 10) mà giữ nguyên đặc trưng nút
+      → lệch **0.832**, tức `gap_enc` được dùng thật.
+      `covered_indices` giảm dần → `AssertionError` đúng như thiết kế.
+      Và quan trọng nhất: chạy từng vùng một theo đường dự phòng
+      (`antigen.py:1027`, một `Data` đơn, `covered_indices` phẳng) cho
+      kết quả khớp đường batch tới **5.96e-08**, đúng bằng nửa epsilon
+      của float32 — hai đường cho cùng một số, lệch một bit cuối. Điều
+      này đồng thời chứng minh `out[mask]` trả về đúng thứ tự nút ban
+      đầu, chỗ trước đó chỉ là suy luận.
+- [x] **Vùng chỉ có 1 residue — xong 2026-11-21.** `test_region_gru.py`
+      phép kiểm 7 và 8: vùng 1 residue chạy riêng cho ra `(1, 8)` không
+      lỗi; vùng 1 residue nằm cạnh vùng 4 residue trong cùng batch cho
+      kết quả khớp với khi chạy riêng tới 5.96e-08, nên padding của vùng
+      dài không rò rỉ sang vùng ngắn. Không có NaN.
 
 ## 11. Giới hạn đã biết — ghi vào báo cáo
 
@@ -340,6 +365,36 @@ residue.
 (Không sửa bất cứ mục nào ở trên. Mọi phát hiện giữa chừng ghi vào đây,
 kèm ngày, và phân tích thêm phải đánh dấu EXPLORATORY.)
 
+- 2026-11-21: **Lát cắt val phụ thuộc `PYTHONHASHSEED`, không chỉ phụ
+  thuộc seed.** Chi tiết và số đo ở mục 10 phép kiểm 1. Ghi ở đây hai
+  hệ quả cho cách đọc kết quả. Một: comment `data.py:1258`
+  `# Set random seed for reproducible split` là sai — đây là chỗ doc/code
+  lệch thứ sáu của repo, đã thêm vào CLAUDE.md. Hai: vì val split là hàm
+  của seed, mỗi seed đổi CẢ khởi tạo trọng số VÀ lát cắt train/val. Nên
+  trung bình của 15 cặp đang lấy trung bình trên hai nguồn biến động chứ
+  không chỉ trên khởi tạo, và khoảng tin cậy ở mục 4 phải được đọc là
+  "chênh lệch trung bình trên phân bố của cả khởi tạo và lát cắt". Điều
+  này làm kết luận TỔNG QUÁT HƠN, không làm nó yếu đi, nhưng phải nói
+  đúng như vậy trong báo cáo.
+- 2026-11-21: Lát cắt val chia ở mức protein (`data.py:1243-1274` nhóm
+  theo `pdb_id_chain_id` rồi chia cả protein), nên region của cùng một
+  protein không nằm cả train và val. Ghi lại vì trong lúc đọc code mình
+  đã nghi ngược lại; không phải giới hạn.
+- 2026-11-21: SUY LUẬN, CHƯA ĐO: `data.py:1259` gọi `torch.manual_seed(seed)`
+  trong lúc nạp dữ liệu, tức TRƯỚC khi model được tạo (`trainer.py:155`),
+  và sau dòng đó chỉ có `random.shuffle` dùng RNG của python chứ không
+  dùng RNG của torch. Nếu không có gì khác tiêu thụ RNG torch ở giữa thì
+  ở cùng seed, khối EGNN của hai nhánh được khởi tạo y hệt nhau (vì bản
+  vá D đặt `region_gru` SAU khối EGNN), làm cặp seed chặt hơn thiết kế
+  ban đầu. CHƯA ĐO. Cách đo rẻ: in checksum trọng số EGNN ở cả hai nhánh
+  cùng seed trong smoke test. Không được viết điều này vào báo cáo trước
+  khi đo.
+- 2026-11-21: Tiêu chí của mục 10 phép kiểm 2 viết ban đầu là "đảo thứ
+  tự nút, đầu ra phải không đổi". Ngược. Đồ thị bất biến với thứ tự nút
+  nên baseline mới không đổi; BiGRU đọc chuỗi nên đầu ra PHẢI đổi, và
+  nếu nó không đổi thì nhánh mới vô nghĩa. Mục 10 giữ nguyên câu gốc kèm
+  ghi chú trỏ về đây, không sửa lặng lẽ. Phép kiểm đã chạy theo tiêu chí
+  đúng.
 - 2026-11-21: **Đường dự phòng của eval có thể âm thầm vứt bỏ region.**
   `antigen.py:1020` bắt lỗi của đường chạy theo batch rồi chuyển sang xử
   lý từng graph một (`:1027-1029`), đưa thẳng một `Data` đơn vào model.
