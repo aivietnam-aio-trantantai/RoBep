@@ -42,3 +42,9 @@
 
 __pycache__/
 *.pyc
+
+!results/
+!results/runs/
+!results/runs/*.json
+!results/collect.py
+!results/README.md
