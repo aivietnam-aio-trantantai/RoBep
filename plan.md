@@ -467,3 +467,161 @@ kèm ngày, và phân tích thêm phải đánh dấu EXPLORATORY.)
   từ lần chạy đó là thời gian, bộ nhớ, và xác nhận rằng bản vá 3 hoạt
   động (log chỉ in một dòng `Testing k=7...` thay vì 14 dòng).
 - 
+
+### 2026-11-24 — Mã cắt tập train không nằm trong repo
+
+Logic cắt tập train (sai lệch S2), tính `train_hash` và `split_fp` trước đây chỉ
+tồn tại trong ô setup của notebook Kaggle, không có trong repo. Nghĩa là SHA đã
+ghim **không** quyết định toàn bộ code, trái với mục đích ghi ở đầu
+`apply_patches.py`, và không ai clone repo về mà chạy được.
+
+Đã chuyển thành `prepare_run.py`, commit `611b6b9`. Logic cắt tập con, cách băm,
+`check_cache` và khối xoá cache cũ giữ nguyên văn; các chỗ đổi được đánh dấu
+`[DOI]` trong code.
+
+Xác minh trên máy 24gb, Python 3.13.14, N=250: `train_hash = 82a241897ca0` và
+`split_fp = 718d6edf9aee` — trùng giá trị đo trên Kaggle.
+
+### 2026-11-24 — Python 3.13.14 và 3.13.16 cho cùng lát cắt val
+
+Đo trên máy 24gb: Python 3.13.14 cho `split_fp = 718d6edf9aee`, bằng giá trị của
+Kaggle Python 3.13.16. Nên `EXPECT_PY` trong `prepare_run.py` nhận cả hai phiên
+bản, không phải một.
+
+Không suy rộng cho phiên bản khác. 3.10.22 đã biết là **khác** (xem mục này ngày
+2026-11-21). 3.13.18 chưa đo.
+
+### 2026-11-24 — `3u4e_J` thiếu file: trần N do dữ liệu là 428
+
+`3u4e_J` nằm trong danh sách train của `data_splits.json` nhưng **không có file**
+ở cả `antigen_sphere`, `rsa` lẫn `pdb`. Tập train công bố là 574, thực dùng được
+là **573**.
+
+Vị trí của nó sau `sorted(tuple(...))` rồi `Random(12345).shuffle()` là **428**,
+nên `N_TRAIN >= 429` sẽ kéo nó vào và hỏng lúc dựng cache.
+
+**Trần N do dữ liệu = 428**, chặt hơn trần RAM ước tính. Muốn vượt thì phải loại
+`3u4e_J` khỏi danh sách train và ghi lại ở đây.
+
+`prepare_run.py` có thêm một phép kiểm không có trong ô setup Kaggle: mọi antigen
+trong tập train đã cắt phải có đủ `sphere`, `rsa`, `pdb`; thiếu thì dừng và liệt
+kê ra.
+
+### 2026-11-24 — Đếm lại dữ liệu trên bản tải về máy 24gb
+
+`antigen_sphere`, `embeddings/esmc` và `coords` đều 755 và **trùng khít** nhau.
+`rsa` có 757, thừa `5i9q_B` và `5i9q_C`. `pdb` có 711 vì đặt tên theo mã PDB
+không kèm chuỗi — 711 mã PDB duy nhất suy ra từ 755 tên chuỗi, khớp đúng.
+
+`embeddings/` **không có** thư mục `esm2` — xác nhận lỗi im lặng #2 trên bản dữ
+liệu này. Code vẫn dựng đường dẫn tới nó ở `data.py:526`.
+
+Antigen không thuộc train lẫn test: **38**, không phải 37. Con số 37 trước đây
+tính bằng phép trừ `755 − 718`; phép trừ đó bỏ sót việc `3u4e_J` nằm trong 718
+nhưng không có file. train giao test = 0, không có rò rỉ.
+
+### 2026-11-24 — Khoá ghi `data_splits.json` bản gốc
+
+Bản gốc `~/tai_robep/robep-data/epitopes/data_splits.json` trên máy 24gb đặt chỉ
+đọc (`chmod 444`), sha256 `7e3be7ff...3338`, bản sao ở `epitopes.goc`.
+
+Lý do: `prepare_run.py` (và ô setup Kaggle trước đó) **ghi đè file này tại chỗ**.
+Trên Kaggle vô hại vì mỗi phiên chép lại từ `/kaggle/input`; trên máy thường thì
+không. Nếu bản gốc bị ghi đè xuống 250 thì lần chạy sau với N lớn hơn sẽ **không
+cắt lại** (vì `len(full)` không còn `> N`) và âm thầm train trên 250.
+
+`prepare_run.py` có assert bản gốc còn 574; khoá ghi là lớp chặn thứ hai.
+
+### 2026-11-25 — CHỐT N_TRAIN = 350
+
+Giá trị của mốc này:
+
+    N = 350 : train_hash = b528ab30425f | split_fp = 64762782e8e2
+    cache   : train_dataset_complete.h5 40.617 mẫu (8,37 GiB)
+              test_dataset_complete.h5  17.759 mẫu (3,67 GiB)
+
+Ghi lại để đối chiếu, **không dùng**:
+
+    N = 250 : train_hash = 82a241897ca0 | split_fp = 718d6edf9aee
+    N = 420 : train_hash = c2ccce3ebeeb | split_fp = a572251c0aaf
+
+Lý do chọn 350 thay vì 250: 250 được chọn khi trần là Kaggle 30 GiB, trần đó
+không còn ràng buộc khi có máy 24gb. Nhiều dữ liệu train hơn giảm nguy cơ
+inconclusive giả ở mục 5.
+
+Lý do không lên 420: dựng cache ở 420 ước ~25,3 GiB so với ~24 GiB trống trên máy
+24gb, và máy này **không rào được bộ nhớ** (xem mục dưới). 420 chỉ thêm 20% dữ
+liệu so với 350, trong khi 250→350 đã thêm 40%.
+
+### 2026-11-25 — Số đo RAM ở N=350 trên máy 24gb
+
+| | Dựng cache | Nạp cache |
+|---|---|---|
+| `Data loading time` | 1473,16 giây | 151,63 giây |
+| Train / Val / Test | 16.206 / 8.204 / 17.759 | 10.887 / 5.579 / 9.472 |
+| RAM tiến trình | ~22,7 GiB (suy ra) | **17,0 GiB** (đo Pss) |
+| VRAM | 8.216 MiB | 8.422 MiB |
+
+RAM lúc dựng suy ra từ 28,1 GiB toàn máy trừ nền 5,4 GiB; đo bằng bản script chưa
+tách tiến trình. RAM lúc nạp đo trực tiếp bằng Pss của cây tiến trình, không lẫn
+tiến trình của người khác.
+
+Hai cách đo khớp nhau ở lần nạp: 23,5 − 6,8 = 16,7 so với 17,0 đo trực tiếp.
+
+30 lần chạy đi đường **nạp**, nên con số chi phối là **17,0 GiB**.
+
+### 2026-11-25 — S3 tái hiện, có số
+
+Lần dựng cho `Test samples = 17.759`, bằng đúng số đồ thị thô trong cache. Lần nạp
+cho `9.472`, bằng đúng con số ở N=250 trên Kaggle (tập test cố định 144 antigen,
+không phụ thuộc N).
+
+Xác nhận: đường **dựng** không áp `zero_ratio`/`undersample`, đường **nạp** thì
+có. Lần chạy dựng cache train trên tập dữ liệu khác lần chạy nạp cache.
+
+Hệ quả: **không được dùng lần chạy dựng cache làm kết quả.** Dựng cache xong phải
+chạy lại để lần chạy thật đi đường nạp.
+
+### 2026-11-25 — Không chạy song song được trên máy 24gb
+
+Hai tiến trình ở N=350 cần 2 × 17,0 = 34 GiB; máy có 30,7 GiB. Ở N=250 cũng vượt:
+2 × ~14,5 = 29 GiB cộng nền.
+
+**Quy tắc chạy song song ở mục 7 không dùng được trên máy này.** 30 lần chạy phải
+tuần tự. `ran_parallel` trong `runs.jsonl` luôn là `false`.
+
+### 2026-11-25 — `torch.get_num_threads()` ra 4, không phải 2
+
+Mục 7 ghi số luồng CPU thực tế là 2 và yêu cầu mỗi run in ra con số đó. Trên máy
+24gb (24 nhân) nó ra **4**, dù `OMP_NUM_THREADS=4` giống hệt.
+
+Không ảnh hưởng so sánh baseline↔BiGRU nếu cả hai nhánh đều chạy ở 4. Nhưng kết
+quả máy 24gb **không ghép thẳng được** với kết quả Kaggle. Vì vậy toàn bộ 30 lần
+chạy đặt trên máy 24gb.
+
+### 2026-11-25 — Sự cố: máy 24gb sập do tiến trình mồ côi
+
+Ngày 24/11 khoảng 20:49 máy ngừng phản hồi và offline cho tới khi được khởi động
+lại sáng 25/11.
+
+Nguyên nhân: script đo dừng tiến trình train bằng cách giết **tiến trình cha**,
+không giết cây tiến trình. Các worker của dataloader thành mồ côi và giữ ~22 GiB.
+Lần chạy kế tiếp khởi động trên 3,3 GiB còn lại, RAM cạn, OOM killer giết lan ra
+cả `tailscaled`.
+
+Không mất dữ liệu: cache đã dựng xong trước đó, kiểm lại sáng 25/11 vẫn lành.
+
+Đã sửa: tiến trình con chạy trong nhóm tiến trình riêng (`start_new_session`),
+khi dừng thì giết cả nhóm bằng `SIGTERM` rồi `SIGKILL`; sau khi dừng tự kiểm RAM
+có được trả lại không; và từ chối khởi động nếu RAM trống dưới ngưỡng
+(`--min-free`, mặc định 20 GiB). Đã kiểm trên máy thật: RAM trả lại đủ
+(23,9 GiB trước và sau).
+
+### 2026-11-25 — Không rào được bộ nhớ trên máy 24gb
+
+`systemd-run --user --scope -p MemoryMax=1G` **không có tác dụng**: tiến trình thử
+xin tới 3000 MB vẫn chạy hết, không bị chặn. Nguyên nhân thường gặp là systemd cấp
+người dùng không được giao quyền điều khiển bộ nhớ ở cgroup.
+
+Nghĩa là trên máy này **không có lưới an toàn** cho các lần chạy ngốn RAM. Lớp bảo
+vệ duy nhất là ngưỡng `--min-free` trong script và việc không chạy song song.
