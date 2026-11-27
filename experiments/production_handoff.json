@@ -1,0 +1,123 @@
+{
+  "approvals": {
+    "configuration": {
+      "approval_id": "RoBep-N350-2026-11-27-configuration",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "dataset_cache": {
+      "approval_id": "RoBep-N350-2026-11-27-dataset_cache",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "environment": {
+      "approval_id": "RoBep-N350-2026-11-27-environment",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "evaluation_policy": {
+      "approval_id": "RoBep-N350-2026-11-27-evaluation_policy",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "policy": "all-30-checkpoints-before-test",
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "output_routing": {
+      "approval_id": "RoBep-N350-2026-11-27-output_routing",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "patch_provenance": {
+      "approval_id": "RoBep-N350-2026-11-27-patch_provenance",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "resource_policy": {
+      "approval_id": "RoBep-N350-2026-11-27-resource_policy",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "runtime_acceptance": {
+      "approval_id": "RoBep-N350-2026-11-27-runtime_acceptance",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "reviewer": "Tran Tan Tai",
+      "runner_hash": "7abf960da9fa0ca950e85d31ec102890694651e3e57037b22c4f8d76e41f65ee",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    },
+    "runtime_hooks": {
+      "approval_id": "RoBep-N350-2026-11-27-runtime_hooks",
+      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
+      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
+      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "policies": {
+        "batch_probe_rng_restore": "approved-production",
+        "defer_test": "approved-production",
+        "final_eval": "approved-production",
+        "finalize": "approved-production",
+        "load_only": "approved-production",
+        "threads_after_import": "approved-production",
+        "train": "approved-production"
+      },
+      "reviewer": "Tran Tan Tai",
+      "scope": "production",
+      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "status": "approved",
+      "timestamp": "2026-11-27T14:51:56+07:00"
+    }
+  },
+  "config": {
+    "path": "experiment_config.json",
+    "sha256": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27"
+  },
+  "kind": "PRODUCTION_HANDOFF",
+  "manifest": {
+    "path": "production_manifest.json",
+    "sha256": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe"
+  }
+}
