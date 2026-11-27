@@ -1,0 +1,88 @@
+{
+  "branches": [
+    "base",
+    "bigru"
+  ],
+  "cache_hash": "e0e74d3f043799f2bc1fd1db9e77accd20eb63e1737539b22de0b41f8dcf45d3",
+  "device_id": 0,
+  "environment": {
+    "MKL_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "4",
+    "PYTHONHASHSEED": "0"
+  },
+  "evaluation_policy": "deferred",
+  "execution_policy": "sequential",
+  "expected_cpu_threads": 2,
+  "expected_n_params": {
+    "base": 4758039,
+    "bigru": 5725239
+  },
+  "k": 7,
+  "monitor": {
+    "duration_policy": "approved-production",
+    "gpu_uuid": "GPU-fc51d327-4769-4e85-bcbc-32613c8f914f",
+    "interval_sec": 1.0,
+    "required": [
+      "ram",
+      "vram",
+      "duration"
+    ],
+    "resource_policy": "approved-production"
+  },
+  "n_antigens": 350,
+  "patch_hash": "6402bcd66449",
+  "paths": {
+    "artifacts": "/home/tahuuloc/robep_runs",
+    "cache": "/home/tahuuloc/tai_robep/RoBep/data/region_cache",
+    "data": "/home/tahuuloc/tai_robep/RoBep/data",
+    "repository": "/home/tahuuloc/tai_robep/RoBep",
+    "results": "/home/tahuuloc/robep_runs/results",
+    "state": "/home/tahuuloc/robep_runs/state"
+  },
+  "radius": 18,
+  "retry_void": false,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+  "split_fp": "64762782e8e2",
+  "timeout_sec": 7200,
+  "train_hash": "b528ab30425f",
+  "val_split_fp_by_seed": {
+    "0": "64762782e8e2",
+    "1": "1f66342394ee",
+    "10": "fce6daf3e04a",
+    "11": "401989d15648",
+    "12": "96b40b8dba9e",
+    "13": "febe355c09df",
+    "14": "7d8c9f0c9750",
+    "2": "2a4af864152e",
+    "3": "db9f5ece1c84",
+    "4": "3af8b18a8dd3",
+    "5": "76a3681f6804",
+    "6": "4ed80fbfb8cb",
+    "7": "0c9d4f601c72",
+    "8": "08b56ba1d5fe",
+    "9": "5733139b5389"
+  },
+  "versions": {
+    "esm": "3.2.1.post1",
+    "python": "3.13.14",
+    "torch": "2.11.0+cu130",
+    "torch_geometric": "2.8.1"
+  }
+}
