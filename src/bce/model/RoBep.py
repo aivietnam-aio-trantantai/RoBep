@@ -411,7 +411,11 @@ class RoBep(nn.Module):
                 'config': config,
                 'model_class': self.__class__.__name__,
                 'version': '1.0',
-                'threshold': threshold
+                # np.float64 lam torch.load(weights_only=True) that bai o
+                # experiments/worker.py:180 (UnpicklingError, do 27/11).
+                # float() chinh xac tung bit: ca hai deu IEEE-754 binary64.
+                # Xem plan.md muc 12.
+                'threshold': float(threshold)
             }, save_path)
             print(f"RoBep model saved to {save_path}")
         except Exception as e:
