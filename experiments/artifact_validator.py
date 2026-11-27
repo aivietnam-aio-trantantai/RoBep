@@ -65,9 +65,35 @@ def pooled_ap(labels, scores):
     return area
 
 
+def as_evaluator_float(value, ten="auprc"):
+    """sklearn tra numpy.float64 chu khong phai float.
+
+    Do duoc 27/11/2026 tren may 24gb, sklearn 1.6.1:
+    type(average_precision_score(...)) is numpy.float64. Vi vay phep kiem
+    type(x) in (float, int) o duoi se tu choi MOI run that neu khong ep kieu.
+
+    numpy.float64 va float cua Python deu la IEEE-754 binary64, nen ep kieu
+    la KHONG mat chu so nao. Chi nhan float, int va numpy.float64; moi kieu
+    khac -- ke ca numpy.float32, chi khoang 7 chu so thap phan, khong du cho
+    phep so rel_tol=1e-12 o cuoi ham nay -- van bi tu choi.
+
+    Kiem bang TEN kieu chu khong import numpy, de giu dung cau dau file:
+    module nay doc lap voi torch va sklearn.
+
+    value is None duoc tra nguyen de phep require ben duoi van bao dung
+    thong diep cu "invalid pooled AUPRC" khi thieu metric.
+    """
+    if value is None or type(value) in (float, int):
+        return value
+    t = type(value)
+    require(t.__module__ == "numpy" and t.__name__ == "float64",
+            f"{ten}: kieu {t.__module__}.{t.__name__} khong duoc chap nhan")
+    return float(value)
+
+
 def validate_predictions(result, expected_ids, *, expected_labels=None):
     require(isinstance(result, dict), "missing evaluator result")
-    metric = result.get("probability_metrics", {}).get("auprc")
+    metric = as_evaluator_float(result.get("probability_metrics", {}).get("auprc"))
     require(type(metric) in (float, int) and math.isfinite(metric) and 0 <= metric <= 1,
             "invalid pooled AUPRC")
     proteins = result.get("protein_results")
