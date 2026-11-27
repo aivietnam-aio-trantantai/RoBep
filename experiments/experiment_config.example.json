@@ -1,0 +1,30 @@
+{
+  "monitor": {
+    "interval_sec": 1.0,
+    "resource_policy": "proposal",
+    "duration_policy": "proposal",
+    "gpu_uuid": null,
+    "required": ["ram", "vram", "duration"]
+  },
+  "source_sha": "aa0689ab3b9d2d301128718ce5aaaeb44ee78cf3",
+  "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+  "branches": ["base", "bigru"],
+  "radius": 18,
+  "k": 7,
+  "device_id": 0,
+  "execution_policy": "sequential",
+  "environment": {"PYTHONHASHSEED": "0", "OMP_NUM_THREADS": "4", "MKL_NUM_THREADS": "4"},
+  "expected_cpu_threads": 2,
+  "expected_n_params": {"base": 4758039, "bigru": 5725239},
+  "n_antigens": null,
+  "train_hash": null,
+  "patch_hash": null,
+  "split_fp": null,
+  "val_split_fp_by_seed": null,
+  "cache_hash": null,
+  "versions": {"python": null, "torch": null, "torch_geometric": null, "esm": null},
+  "paths": {"repository": "..", "data": null, "cache": null, "results": null, "state": null, "artifacts": null},
+  "timeout_sec": 10,
+  "retry_void": false,
+  "evaluation_policy": null
+}

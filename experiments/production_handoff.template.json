@@ -1,0 +1,22 @@
+{
+  "approvals": {
+    "configuration": null,
+    "dataset_cache": null,
+    "environment": null,
+    "evaluation_policy": null,
+    "output_routing": null,
+    "patch_provenance": null,
+    "resource_policy": null,
+    "runtime_acceptance": null,
+    "runtime_hooks": null
+  },
+  "config": {
+    "path": "production_config.template.json",
+    "sha256": null
+  },
+  "kind": "PRODUCTION_HANDOFF",
+  "manifest": {
+    "path": "production_manifest.template.json",
+    "sha256": null
+  }
+}
