@@ -657,3 +657,120 @@ Chỉ đổi đúng cờ `enabled`. **Mã ghim mới là commit chứa ghi chú 
 
 **Ghi vào báo cáo.** GRU của nhánh BiGRU tính ở FP32 đầy đủ, không phải TF32 như mặc định
 của cuDNN. Nhánh BiGRU chậm hơn mỗi epoch — **chưa đo**.
+
+### 2026-11-27 (bổ sung) — SHA ghim mới là 61462c3
+
+Ghi chú cùng ngày ở trên viết "mã ghim mới là commit chứa ghi chú này", nên không
+thể chứa SHA của chính nó. Giá trị thật:
+
+    61462c30adeadba2a637b7029f33fb62942f70c8
+
+Lệnh kiểm mã nguồn không lệch từ nay dùng SHA này thay cho `aa0689ab`:
+
+    git diff --exit-code --stat 61462c30adeadba2a637b7029f33fb62942f70c8 HEAD -- src/ main.py
+
+`experiments/config.py:12` (`PINNED_SHA`) đã đổi theo. `config.py:65` buộc mọi cấu
+hình phải khớp hằng số đó, nên sửa giá trị trong file JSON là không đủ.
+
+### 2026-11-27 — `patch_hash`: định nghĩa mới, giá trị cũ không tái hiện được
+
+Mục 7 ghi `sha256 các bản vá (patch_hash) = 1e855bac91ea`. **Không tái hiện được.**
+Đã thử 22 cách băm, trên cả fork lẫn repo gốc `YitaoXU/RoBep` tại `eef59a3` sau khi
+áp đúng hai bản vá bằng chính logic của `apply_patches.py`. Hai file sau khi vá giống
+nhau từng byte ở hai nơi, nên chỗ sai lệch là **cách tính**, không phải nội dung file.
+Notebook Kaggle bản hiện tại không còn tính giá trị này: ô 1 ghi "KIEM code, khong va,
+bon dong nay thay cho ba lenh patch() cu". Giá trị cũ đến từ một phiên bản đã bị thay.
+
+Định nghĩa mới, tái lập được bằng tay:
+
+    patch_hash = sha256("|".join(sorted(f"{đường_dẫn}:{sha256(nội_dung_file)}")))[:12]
+
+trên đúng hai file của hai bản vá đã áp ở mục 8:
+
+    src/bce/data/data.py     39746ce8a180a441787bdebe36898188f5a535ff993bf709c8930a0c41880a55
+    src/bce/utils/trainer.py 81fcb0cbce8ded3b4a1bf2a1343c2f15fc17d2759f324fdc1f3f71da9cd5ef08
+    patch_hash               6402bcd66449
+
+Không gồm `RoBep.py`: trạng thái file đó đã nằm trong `source_sha`, đưa vào đây là đếm
+hai lần. Chưa có run thật nào mang giá trị cũ nên không có bản ghi nào cần khớp ngược.
+
+**Giới hạn:** giá trị này không chứng minh cache và các số đo trước đây được tạo bằng
+đúng hai bản vá này. Nó chỉ bảo đảm từ nay mọi run chạy trên đúng nội dung đó.
+
+### 2026-11-27 — `data/region_cache/manifest.json` là file mới
+
+`preflight.py:139-148` đòi file này để tính `cache_hash`; trước đây nó không tồn tại.
+Nội dung gồm `train_hash`, `radius`, `provenance`, và `files` cho hai split với
+`sha256`, `num_samples`, danh sách antigen.
+
+    cache_hash = e0e74d3f043799f2bc1fd1db9e77accd20eb63e1737539b22de0b41f8dcf45d3
+
+Xác nhận độc lập khi dựng: cache train chứa **đúng 350 antigen**, cache test chứa
+**đúng 144 antigen**, đếm bằng cách duyệt từng graph trong 58.376 graph.
+
+`provenance` chỉ ghi sự kiện đo được từ đĩa (kích thước, mtime, sha256, số antigen,
+tên máy). Lệnh đã tạo ra cache ngày 24/11 **không xác minh được** vì không có log, và
+điều đó được ghi thẳng trong chính manifest thay vì bỏ trống.
+
+### 2026-11-27 — `trainer.py:22` đặt 12 luồng CPU; con số 2 ở mục 7 đo sai chỗ
+
+Mục 7 ghi "số luồng CPU thực tế là 2" và yêu cầu mỗi run in ra con số đó. Bàn giao
+phiên trước đo được 4. **Cả hai đều đo ngoài tiến trình train.**
+
+`src/bce/utils/trainer.py:22` có `torch.set_num_threads(12)` chạy ngay khi import. Đo
+được: `python -c "import torch, bce.utils.trainer; print(torch.get_num_threads())"`
+trả về **12**. Còn `python -c "import torch; print(...)"` trả 4, vì chưa import trainer.
+
+`worker.py:245` của runner đặt `set_num_threads(2)` **sau** mọi import rồi kiểm lại,
+nên 30 run qua runner sẽ chạy ở 2 luồng. Hệ quả: hai run đo bằng `main.py` hôm nay
+chạy ở 12 luồng (15,3 phút cho `base` 53 epoch, 21,7 phút cho `bigru` 65 epoch) và
+**thời lượng đó không chuyển sang được cho runner**. Hệ số chậm chưa đo.
+
+### 2026-11-27 — cờ `--k_list 7` còn giữ cổng gác đánh giá
+
+`worker.py:73-74` đòi `kwargs["k"] == 7` và `kwargs["radius"] == 18.0` ở **mọi** lời
+gọi đánh giá, kể cả validation. `trainer.py:339` truyền `k=optimal_k`, mà `optimal_k`
+chỉ bằng 7 khi chạy với `--k_list 7`. Nên thiếu cờ này thì cổng gác từ chối cả lời gọi
+validation và **run hỏng hẳn**, chứ không phải chỉ mất tính so sánh như mục 8 mô tả.
+
+### 2026-11-27 — `np.float64`: validator từ chối mọi run thật nếu không vá
+
+Đo được trên máy 24gb, scikit-learn 1.6.1:
+`type(average_precision_score(...))` là `numpy.float64`. Trong khi
+`artifact_validator.py:71` kiểm `type(metric) in (float, int)` — kiểm kiểu chính xác,
+không phải `isinstance`. Nên **mọi run thật đều bị finalizer từ chối**.
+
+Đã vá bằng `as_evaluator_float()` ép kiểu ngay tại chỗ đọc kết quả evaluator, giữ
+nguyên độ nghiêm ngặt của `require` ở dòng 71. Không dùng `isinstance` vì `np.float32`
+không kế thừa `float` và chỉ có khoảng 7 chữ số thập phân, không đủ cho phép so
+`rel_tol=1e-12` ở dòng 96. Không import numpy vì câu đầu file ghi module này độc lập
+với torch và sklearn; kiểm kiểu bằng `t.__module__` và `t.__name__`.
+
+### 2026-11-27 — Mở khoá chạy thật (Phase 6B/6C) và 9 phê duyệt
+
+`production.require_runtime()` trước đây `raise RealExecutionLocked` vô điều kiện.
+Đã mở bằng một hằng số mã nguồn `RELEASED = True`, giữ đúng yêu cầu của ranh giới đó:
+không đọc JSON, không đọc biến môi trường, không có cờ dòng lệnh. Khoá lại = đổi `False`.
+
+Cơ sở an toàn: mọi lời gọi `require_runtime()` đều nằm **sau** `validate_request()`,
+tức sau khi `load_handoff()` đã kiểm xong 9 phê duyệt, cấu hình, manifest, 144 nhãn
+test, 576 file kiểm kê, `cache_hash`, `patch_provenance` và xác minh mã nguồn. Xem
+`train_worker`, `finalizer`, `evaluation_worker` trong `production.py`. Mở chốt này
+**không** bỏ qua cổng gác.
+
+    bundle_sha256      bed79083d4b956adc80a9f12947ca9fe744a1480feda4070dacbdd2a4c70a91c
+    configuration_hash 3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27
+    manifest_hash      4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe
+    runner_hash        7abf960da9fa0ca950e85d31ec102890694651e3e57037b22c4f8d76e41f65ee
+    evidence_sha256    34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5
+
+`bundle_sha256` phải được cung cấp độc lập cho `load_handoff` mỗi lần chạy.
+
+Người ký: **Trần Tấn Tài**. Bằng chứng:
+`experiments/PRODUCTION_EVIDENCE_2026-11-27.md` (168 dòng), phân loại từng mục trong 9
+mục theo `[ĐO ĐƯỢC]` / `[SOÁT MÃ NGUỒN]` / `[CHƯA KIỂM THỰC NGHIỆM]`.
+
+**Hai mục `resource_policy` và `runtime_acceptance` chưa có bằng chứng thực nghiệm.**
+Chúng được ký trên cơ sở soát mã nguồn, vì thiết kế của runner không cho chạy trước khi
+ký. **Run đầu tiên qua runner là phép nghiệm thu.** Nếu nó lộ ra lỗi thì đặt
+`RELEASED = False` và thu hồi phê duyệt; không kết quả nào được dùng.

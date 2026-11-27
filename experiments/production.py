@@ -26,9 +26,34 @@ APPROVALS = ("configuration", "dataset_cache", "environment", "runtime_hooks", "
 POLICIES = ("load_only", "threads_after_import", "defer_test", "batch_probe_rng_restore", "train", "final_eval", "finalize")
 
 
+# Phase 6B/6C reviewed release. Hang so ma nguon, dung nhu yeu cau cua ranh gioi nay:
+# khong doc JSON, khong doc bien moi truong, khong co co dong lenh. Khoa lai = doi True
+# thanh False.
+#
+#   released_by   : Tran Tan Tai
+#   released_at   : 2026-11-27 (UTC+07:00)
+#   evidence      : experiments/PRODUCTION_EVIDENCE_2026-11-27.md
+#                   sha256 34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5
+#   bundle        : experiments/production_handoff.json
+#                   sha256 bed79083d4b956adc80a9f12947ca9fe744a1480feda4070dacbdd2a4c70a91c
+#   source_sha    : 61462c30adeadba2a637b7029f33fb62942f70c8
+#   runner_hash   : 7abf960da9fa0ca950e85d31ec102890694651e3e57037b22c4f8d76e41f65ee
+#
+# Co so an toan: moi loi goi require_runtime() deu nam SAU validate_request(), tuc sau
+# khi load_handoff() da kiem xong 9 phe duyet, cau hinh, manifest, 144 nhan test, 576
+# file kiem ke, cache_hash, patch_provenance va xac minh ma nguon. Xem train_worker,
+# finalizer va evaluation_worker trong chinh file nay. Mo chot nay KHONG bo qua cong gac.
+#
+# Gioi han da ghi nhan: resource_policy va runtime_acceptance duoc ky tren co so soat
+# ma nguon, KHONG phai bang chung thuc nghiem. Run dau tien qua runner la phep nghiem
+# thu. Neu no lo ra loi, dat RELEASED = False va thu hoi phe duyet.
+RELEASED = True
+
+
 def require_runtime():
     # Deliberate code boundary, never controlled by JSON, env vars or CLI switches.
-    raise RealExecutionLocked(LOCK)
+    if not RELEASED:
+        raise RealExecutionLocked(LOCK)
 
 
 def digest(value):
