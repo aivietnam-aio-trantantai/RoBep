@@ -67,7 +67,7 @@ Xem `experiment_config.example.json`. Field không biết bị từ chối để
 
 | Nhóm | Quy tắc |
 |---|---|
-| source_sha | Chính xác `aa0689ab3b9d2d301128718ce5aaaeb44ee78cf3` |
+| source_sha | Chính xác `61462c30adeadba2a637b7029f33fb62942f70c8` |
 | seeds / branches | Chính xác `[0..14]`, `["base","bigru"]`, đúng thứ tự |
 | radius / k | Integer 18 / 7, không cho thay đổi |
 | device_id | Integer ≥0; chỉ dùng trong planned specification, mock không sử dụng GPU |

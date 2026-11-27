@@ -6,7 +6,7 @@
     "gpu_uuid": null,
     "required": ["ram", "vram", "duration"]
   },
-  "source_sha": "aa0689ab3b9d2d301128718ce5aaaeb44ee78cf3",
+  "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
   "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
   "branches": ["base", "bigru"],
   "radius": 18,

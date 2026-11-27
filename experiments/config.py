@@ -9,7 +9,7 @@ import re
 
 from .result_manager import PARAM_COUNTS, ValidationError, _encode, _loads
 
-PINNED_SHA = "aa0689ab3b9d2d301128718ce5aaaeb44ee78cf3"
+PINNED_SHA = "61462c30adeadba2a637b7029f33fb62942f70c8"
 ENVIRONMENT = {"PYTHONHASHSEED": "0", "OMP_NUM_THREADS": "4", "MKL_NUM_THREADS": "4"}
 FIELDS = {
     "source_sha", "seeds", "branches", "radius", "k", "device_id", "execution_policy",
