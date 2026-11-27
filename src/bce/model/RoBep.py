@@ -51,7 +51,15 @@ class RegionBiGRU(nn.Module):
         dense, mask = to_dense_batch(torch.cat([h, gap_feat], dim=-1), batch)
         packed = nn.utils.rnn.pack_padded_sequence(
             dense, mask.sum(1).cpu(), batch_first=True, enforce_sorted=False)
-        out, _ = self.gru(packed)
+        # cuDNN khong ho tro dao ham bac hai cho RNN, ma GradNorm can (loss.py:622).
+        # Chi tat cuDNN quanh GRU: van dung cong thuc GRU, tinh o FP32 day du thay vi
+        # TF32 (do 27/11: lech 1.3e-7 so voi chuan float64). Xem plan.md muc 12.
+        _cudnn_truoc = torch.backends.cudnn.enabled
+        torch.backends.cudnn.enabled = False
+        try:
+            out, _ = self.gru(packed)
+        finally:
+            torch.backends.cudnn.enabled = _cudnn_truoc
         out, _ = nn.utils.rnn.pad_packed_sequence(
             out, batch_first=True, total_length=dense.size(1))
         return out[mask]                      # [N, 2*hidden], dung thu tu ban dau

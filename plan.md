@@ -625,3 +625,35 @@ người dùng không được giao quyền điều khiển bộ nhớ ở cgrou
 
 Nghĩa là trên máy này **không có lưới an toàn** cho các lần chạy ngốn RAM. Lớp bảo
 vệ duy nhất là ngưỡng `--min-free` trong script và việc không chạy song song.
+
+### 2026-11-27 — Nhánh BiGRU không train được với cuDNN; tắt cuDNN chỉ quanh GRU
+
+**Sự cố.** Smoke BiGRU (25/11 16:19, `~/tai_robep/smoke_bigru.txt`) sập ở epoch 1:
+`NotImplementedError: the derivative for '_cudnn_rnn_backward' is not implemented`.
+Đường lỗi: `trainer.py:609 _train_epoch` → `loss.py:622 update_gradnorm_weights` →
+`gradnorm_loss.backward()`. GradNorm cần đạo hàm bậc hai; GRU của cuDNN không hỗ trợ.
+Nhánh baseline không có GRU nên không gặp. Với mã ghim `aa0689ab`, **0/15 run BiGRU
+hoàn thành được**.
+
+**Các hướng đã cân nhắc.** (a) tắt cuDNN chỉ quanh forward của GRU; (b) tắt cuDNN cả
+hai nhánh; (c) tắt GradNorm cả hai nhánh; (d) cài GRU không dùng cuDNN.
+**Trưởng nhóm chọn (a).**
+
+**Bằng chứng cho (a)** — đo 27/11 trên máy 24gb, torch 2.11.0+cu130, cuDNN 91900,
+RTX PRO 4000 Blackwell; GRU 2 chiều, đầu vào packed, độ dài [10,7,5,3]:
+- cuDNN bật: tái hiện đúng lỗi trên. cuDNN tắt chỉ trong forward: đạo hàm bậc hai chạy được.
+- So với chuẩn float64 trên CPU: GRU không cuDNN lệch **1,268e-7**; GRU cuDNN lệch **3,600e-4**.
+- Nguyên nhân chênh: `torch.backends.cudnn.rnn.fp32_precision = "tf32"` (mặc định trên máy).
+  Tắt `torch.backends.cudnn.allow_tf32` **không** đổi kết quả (vẫn 3,600e-4).
+
+Nghĩa là hai bản là **cùng công thức GRU**, khác độ chính xác. Baseline không có GRU nên
+không bị đụng tới; EGNN và phần dùng chung chạy y hệt ở hai nhánh. Hai nhánh vẫn chỉ
+khác nhau ở việc có GRU hay không.
+
+**Thay đổi mã.** `src/bce/model/RoBep.py`, `RegionBiGRU.forward`: bao `self.gru(packed)`
+bằng `torch.backends.cudnn.enabled = False` và trả lại giá trị cũ trong `finally`.
+Chỉ đổi đúng cờ `enabled`. **Mã ghim mới là commit chứa ghi chú này**; phép kiểm
+"mã nguồn không lệch" phải so với commit đó thay cho `aa0689ab`.
+
+**Ghi vào báo cáo.** GRU của nhánh BiGRU tính ở FP32 đầy đủ, không phải TF32 như mặc định
+của cuDNN. Nhánh BiGRU chậm hơn mỗi epoch — **chưa đo**.
