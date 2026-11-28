@@ -1,100 +1,100 @@
 {
   "approvals": {
     "configuration": {
-      "approval_id": "RoBep-N350-2026-11-27-configuration",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-configuration",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "dataset_cache": {
-      "approval_id": "RoBep-N350-2026-11-27-dataset_cache",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-dataset_cache",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "environment": {
-      "approval_id": "RoBep-N350-2026-11-27-environment",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-environment",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "evaluation_policy": {
-      "approval_id": "RoBep-N350-2026-11-27-evaluation_policy",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-evaluation_policy",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "policy": "all-30-checkpoints-before-test",
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "output_routing": {
-      "approval_id": "RoBep-N350-2026-11-27-output_routing",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-output_routing",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "patch_provenance": {
-      "approval_id": "RoBep-N350-2026-11-27-patch_provenance",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-patch_provenance",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "resource_policy": {
-      "approval_id": "RoBep-N350-2026-11-27-resource_policy",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-resource_policy",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "runtime_acceptance": {
-      "approval_id": "RoBep-N350-2026-11-27-runtime_acceptance",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-runtime_acceptance",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "reviewer": "Tran Tan Tai",
-      "runner_hash": "7abf960da9fa0ca950e85d31ec102890694651e3e57037b22c4f8d76e41f65ee",
+      "runner_hash": "437ad553a99ebd4cce87a4084d89c039e3ead35b259031abdb6b1b21cf3d7138",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     },
     "runtime_hooks": {
-      "approval_id": "RoBep-N350-2026-11-27-runtime_hooks",
-      "configuration_hash": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27",
-      "evidence_sha256": "34a8e1d2a8212f447edd8a1d86f99db7454adc91fd9b71be728162a864801ef5",
-      "manifest_hash": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe",
+      "approval_id": "RoBep-N350-2026-11-27-r2-runtime_hooks",
+      "configuration_hash": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b",
+      "evidence_sha256": "ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22",
+      "manifest_hash": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2",
       "policies": {
         "batch_probe_rng_restore": "approved-production",
         "defer_test": "approved-production",
@@ -106,18 +106,18 @@
       },
       "reviewer": "Tran Tan Tai",
       "scope": "production",
-      "source_sha": "61462c30adeadba2a637b7029f33fb62942f70c8",
+      "source_sha": "b1e9676d98b7ce444eb992422120941fd0194edd",
       "status": "approved",
-      "timestamp": "2026-11-27T14:51:56+07:00"
+      "timestamp": "2026-11-27T19:54:01+07:00"
     }
   },
   "config": {
     "path": "experiment_config.json",
-    "sha256": "3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27"
+    "sha256": "fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b"
   },
   "kind": "PRODUCTION_HANDOFF",
   "manifest": {
     "path": "production_manifest.json",
-    "sha256": "4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe"
+    "sha256": "d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2"
   }
 }

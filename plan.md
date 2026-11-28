@@ -774,3 +774,112 @@ mục theo `[ĐO ĐƯỢC]` / `[SOÁT MÃ NGUỒN]` / `[CHƯA KIỂM THỰC NGHI
 Chúng được ký trên cơ sở soát mã nguồn, vì thiết kế của runner không cho chạy trước khi
 ký. **Run đầu tiên qua runner là phép nghiệm thu.** Nếu nó lộ ra lỗi thì đặt
 `RELEASED = False` và thu hồi phê duyệt; không kết quả nào được dùng.
+
+### 2026-11-27 — Checkpoint lưu `np.float64`; run nghiệm thu đầu tiên thất bại
+
+Run nghiệm thu đầu tiên qua runner (`RUN_base_seed00_bee1527…`) huấn luyện xong, lưu đủ
+checkpoint, và ghi `completion.json` với `evaluation_events` đúng bằng
+`['validation','test_deferred','test_deferred']` — khớp kỳ vọng ở
+`tests/test_production.py:122`. Nhưng `phase` là `failed`, `exit_code` 2, `failure_reason`
+là `UnpicklingError` của `torch.load`.
+
+Cơ chế: torch 2.11 đặt `weights_only=True` làm mặc định. `experiments/worker.py:180` đọc
+checkpoint với `weights_only=True`, và `experiments/artifact_validator.py:34` ghi rõ "no
+fallback". Trường `threshold` trong checkpoint là `np.float64` nên bị từ chối.
+
+Nguồn rò: `src/bce/utils/metrics.py:200` sinh `np.linspace(0.01, 0.99, num_thresholds)`;
+dòng 217 gán một phần tử của mảng cho `best_threshold`; dòng 219 trả về. Giá trị trong
+checkpoint là `0.1485858585858586` = `0.01 + 14 * 0.98/99`. Dòng 203 khởi tạo
+`best_threshold = 0.5` là `float` Python, nên kiểu của trường này phụ thuộc vào dữ liệu.
+
+Quét đệ quy toàn bộ checkpoint cho **đúng một** numpy scalar, ở `['threshold']` cấp cao
+nhất; `model_state`, `config`, `model_class`, `version` đều sạch. Đã vá trong `torch.save`
+của `src/bce/model/RoBep.py`: `'threshold': float(threshold)`. `float(np.float64(x))`
+chính xác từng bit (cả hai là IEEE-754 binary64) nên không làm đổi chỉ số nào.
+
+Không dùng `torch.serialization.add_safe_globals`: `weights_only=True` ở `worker.py:180`
+là biên an toàn có chủ ý. Để nguyên `src/bce/model/baseline.py` (cùng lỗi, không nằm trên
+đường chạy vì `model_class` là `RoBep`) và `metrics.py:134`, `:141` (còn `np.float64` do
+sklearn trả về, chưa gây lỗi quan sát được).
+
+### 2026-11-27 (bổ sung 2) — SHA ghim mới `b1e9676`, kèm `data_splits.json`; cài `nvidia-ml-py`
+
+Bản vá trên tạo commit `b1e9676d98b7ce444eb992422120941fd0194edd`. Mã ghim chuyển từ
+`61462c3`. Lệnh kiểm mã nguồn không lệch từ nay:
+
+    git diff --exit-code --stat b1e9676d98b7ce444eb992422120941fd0194edd HEAD -- src/ main.py
+
+Năm chỗ đã đồng bộ: `config.py:12`, `experiment_config.json:61`,
+`experiment_config.example.json:9`, `production_config.template.json:61`, `README.md:70`.
+File example là **bắt buộc** đổi chứ không phải dọn dẹp: `tests/test_experiment_runner.py:20`,
+`tests/test_preflight.py:51` và `tests/test_pipeline.py:24` nạp nó qua `load_config`, mà
+`config.py:65` buộc `source_sha` khớp `PINNED_SHA`.
+
+Commit kèm `data/epitopes/data_splits.json`. Cây làm việc dùng tập train **350 antigen** từ
+25/11 trong khi bản trong git có 574; so ở mức đối tượng JSON, 350 là tập con thật sự
+(không phần tử lạ), tập test trùng khớp hoàn toàn 144 antigen cả hai bên. Trước commit này,
+lấy repo ở mã đã ghim sẽ nhận 574 và **không tái lập được**, vì `split_fp` chỉ là dấu vân
+tay chứ không phải dữ liệu. Sáu file khác trong `data/` chỉ khác kiểu kết dòng (CRLF), kiểm
+bằng `git diff --ignore-all-space`; để nguyên, không commit.
+
+Lỗi thứ hai mà run nghiệm thu lộ ra: `train_resources.json` ghi `errors` chứa
+`No module named 'pynvml'`, `gpu` null, `peak_vram_mib` null, `measurement_status`
+`unavailable`. `finalizer.py:94` đòi `bool(vram)` và `bool(seen_gpu)` nên **mọi run sẽ chết
+ở bước kết thúc**. Vá không sửa một dòng code: cài `nvidia-ml-py==13.615.71` vào venv bằng
+`uv pip install --python .venv/bin/python --no-deps`. Khối `versions` của cấu hình không
+đổi. Kiểm chứng ở mức NVML: driver 595.91.07, `nvmlDeviceGetComputeRunningProcesses_v3`
+trả về per-process thật.
+
+Gói đã được **thu hồi và ký lại**:
+
+    bundle_sha256      bd0cb921e542bc893a508d23971fc8c1bef695b6c9ad8a1c1034efe7bb530a38
+    configuration_hash fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b
+    manifest_hash      d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2
+    runner_hash        437ad553a99ebd4cce87a4084d89c039e3ead35b259031abdb6b1b21cf3d7138
+    evidence_sha256    ace7e9e3500d7a43cc314a60bc61a82fddef258c4d579c59c6593bb6e65a0f22
+
+Bài học vận hành, có số đo: **RSS từ `ps` phóng đại bộ nhớ thật** ở bốn trường hợp trong
+ngày — trần của worker, `qdrant`, phép trừ ngân sách RAM, và `vscode-server`. `qdrant` hiện
+RSS 6096 MiB nhưng `docker stats` cho 500,7 MiB. Từ nay mọi quyết định về bộ nhớ chỉ dựa
+trên `MemAvailable` và `docker stats`.
+
+### 2026-11-28 — Kết quả: 30 run hoàn tất, tiêu chí dừng kích hoạt
+
+Loạt 30 run chạy liền mạch đêm 27 rạng 28/11 trong workspace `/home/tahuuloc/robep_runs`:
+`steps` 58 (28 buốc train còn lại cộng 30 lượt `final_eval`), `completed` 30, `state`
+`complete`, `reason` null, không attempt nào phải chạy lại. Đủ 30 file
+`resource_evidence.json`. `MemAvailable` thấp nhất cả đêm 7,6 GiB; không có lần ngắt khẩn
+cấp nào của canh gác.
+
+Số đo mỗi nhánh (seed 0, qua runner, 2 luồng CPU):
+
+    base   train  774,3 s   dinh RAM 17688,99 MiB   dinh VRAM  9616,0 MiB
+    bigru  train 1213,5 s   dinh RAM 17681,57 MiB   dinh VRAM 11136,0 MiB
+
+`bigru` chậm hơn `base` **56,7%**. RAM hai nhánh bằng nhau vì 17 GiB đó là cache đồ thị của
+tập dữ liệu (27.353 graph), không phải tham số mô hình.
+
+AUPRC trên tập test — lưu ý là **micro**, vì `results.py:94-153` gộp toàn bộ residue của
+mọi antigen rồi mới tính. 15 cặp:
+
+    mean d             -0,005743      (d = bigru - base)
+    do lech chuan       0,013679
+    sai so chuan        0,003532
+    t(0,975; df=14)     2,144787      (scipy)
+    KTC 95%            [-0,013319 ; +0,001832]
+    trung binh base     0,247388
+    trung binh bigru    0,241644
+
+**Tiêu chí dừng `mean d < +0,002` đã kích hoạt.** Mạnh hơn thế: cận trên của khoảng tin cậy
+(+0,001832) vẫn **dưới** +0,002, nên mức cải thiện tối thiểu đặt ra từ đầu bị loại trừ ngay
+cả ở đầu lạc quan nhất của dữ liệu. Khoảng tin cậy có chứa 0, nên **không** kết luận được
+rằng `bigru` tệ hơn một cách có ý nghĩa thống kê; phát biểu đúng là **không có bằng chứng
+cho cải thiện**.
+
+Theo kế hoạch đã đóng băng, nhánh RegionBiGRU dừng tại đây.
+
+Các artifact đã niêm phong **không được sửa nữa**: `experiments/*.py` (`runner_hash`),
+`experiment_config.json` (`configuration_hash`), `production_manifest.json`
+(`manifest_hash`), `PRODUCTION_EVIDENCE_2026-11-27.md` (`evidence_sha256`),
+`production_handoff.json` (`bundle_sha256`). Toàn bộ 30 run đã sinh ra dưới đúng các hash
+đó, nên sửa bất kỳ file nào trong số này sẽ làm chữ ký không còn khớp dữ liệu.

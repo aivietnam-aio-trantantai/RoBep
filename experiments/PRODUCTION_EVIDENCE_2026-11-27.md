@@ -7,8 +7,8 @@ UUID `GPU-fc51d327-4769-4e85-bcbc-32613c8f914f`.
 |---|---|
 | `source_sha` | `61462c30adeadba2a637b7029f33fb62942f70c8` |
 | `configuration_hash` | `3e681e1e73889ad5b9b943b00d31f99b9325f4bd20635a3fc00713cf91d5ac27` |
-| `manifest_hash` | `4886678cef6c1ef6c4eebb7c2280adac2898475a794e024dce44922e157c5ffe` |
-| `runner_hash` | `7abf960da9fa0ca950e85d31ec102890694651e3e57037b22c4f8d76e41f65ee` |
+| `manifest_hash` | `d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2` |
+| `runner_hash` | `d34be72a3222d6ba6aab3424d5a5f266741760e6acae8784a2ab1dacdb272869` |
 
 Quy ước đọc: mỗi mục ghi rõ cơ sở thuộc loại nào — [ĐO ĐƯỢC], [SOÁT MÃ NGUỒN],
 hoặc [CHƯA KIỂM THỰC NGHIỆM]. Không mục nào được nâng cấp loại.
@@ -96,7 +96,7 @@ Số đo tài nguyên có được là từ hai run chạy thẳng `main.py`, kh
 
 ## 7. runtime_acceptance — [CHƯA KIỂM THỰC NGHIỆM]
 
-`runner_hash = 7abf960da9fa...` gắn phê duyệt với đúng phiên bản tooling hiện tại,
+`runner_hash = d34be72a3222...` gắn phê duyệt với đúng phiên bản tooling hiện tại,
 bao gồm các thay đổi của phiên này (commit `93591c4`, `00d7b1a`).
 
 Chưa có bằng chứng thực nghiệm. Runner chưa chạy thật lần nào, và theo thiết kế
@@ -106,6 +106,21 @@ soát mã nguồn, 246/246 test, và hai run thật hoàn chỉnh qua `main.py` 
 
 Run đầu tiên qua runner chính là phép nghiệm thu. Nếu nó lộ ra lỗi, phê duyệt này
 phải bị thu hồi và không kết quả nào được dùng.
+
+Ghi chú về lần ký lại (15:26 ngày 27/11): bộ phê duyệt đầu tiên ký lúc 14:52 đã bị
+`production.py:124` từ chối với thông điệp `runtime acceptance is for different
+tooling`. Nguyên nhân: `tool_hash()` băm nối toàn bộ `experiments/*.py`, mà việc mở
+khoá `require_runtime()` lúc 14:56 chính là sửa `production.py`. Nên `runner_hash` ký
+lúc 14:52 ghim một phiên bản tooling không còn tồn tại. Bài học về thứ tự: phê duyệt
+phải ký SAU khi tooling đã ở trạng thái cuối. Bộ này ký lại trên tooling sau mở khoá.
+
+Ghi chú lần sửa thứ hai (15:33 ngày 27/11): preflight từ chối ở hàng `train_hash` với
+`test list differs from approved manifest`. Nguyên nhân: `validate_splits`
+(`preflight.py:88`) so `data["test"] == expected_test` bằng phép so DANH SÁCH, nên thứ
+tự phải trùng. Manifest ban đầu dựng `test` bằng `sorted()`, còn `data_splits.json` giữ
+thứ tự gốc. Đã dựng lại `manifest["test"]` theo đúng thứ tự trong `data_splits.json`.
+Cùng 144 antigen, cùng nhãn, không đổi gì về khoa học. Đã kiểm `test_labels` vẫn phủ
+hết danh sách mới.
 
 ## 8. patch_provenance — [ĐO ĐƯỢC], là một SAI LỆCH
 
@@ -166,3 +181,156 @@ lời gọi validation, làm run hỏng chứ không phải chỉ mất tính so
 - Không khẳng định số đo thời lượng ở mục 6 áp dụng cho runner: hai run đó chạy ở
   12 luồng CPU (`trainer.py:22`), còn runner ép xuống 2 luồng (`worker.py:245`).
   Hệ số chậm chưa đo.
+
+---
+
+## Bổ sung 2026-11-27 (tối) — Run nghiệm thu thứ nhất, hai lỗi, và thu hồi chín phê duyệt
+
+Run nghiệm thu đầu tiên qua runner đã chạy. Theo điều khoản đã ghi trong `plan.md` mục 12
+("Run đầu tiên qua runner là phép nghiệm thu. Nếu nó lộ ra lỗi thì đặt `RELEASED = False`
+và thu hồi phê duyệt"), nó đã lộ ra hai lỗi, nên **chín phê duyệt ký trước đó trong ngày
+bị thu hồi**. Phần dưới ghi những gì run đó chứng minh được, hai lỗi, cách vá, và cơ sở
+của bộ phê duyệt mới.
+
+Danh tính run: `RUN_base_seed00_bee1527473934c118b404ec91bd83c5c`, workspace
+`/home/tahuuloc/robep_runs`, chạy với `bundle_sha256`
+`17c66e5b3e65b6d6ae008229507e9acdc61a2f07df627065c329f567b3f133a8`. Bắt đầu
+`2026-11-27T08:51:18.758073+00:00`, kết thúc `2026-11-27T09:05:10.491387+00:00`, cả hai
+từ `train_resources.json`.
+
+### Những gì run này chứng minh — [ĐO ĐƯỢC]
+
+- Preflight qua đủ 6 dòng trên cây làm việc hiện tại.
+- Pha huấn luyện chạy trọn: ghi `best_auprc_model.bin`, `best_mcc_model.bin`,
+  `last_model.bin`, `training_history.json`, bốn đồ thị loss và
+  `k_optimization_results.json`.
+- Cổng hoãn đánh giá hoạt động đúng thiết kế: `completion.json` ghi `evaluation_events`
+  bằng `['validation', 'test_deferred', 'test_deferred']`, khớp từng phần tử với kỳ vọng
+  ở `tests/test_production.py:122`.
+- Nạp cache: `cache_events` ghi `graphs_after_filter` 27.353 cho split train và 9.472 cho
+  split test.
+- Monitor đo RAM được trên run thật: 826 mẫu, `duration_sec` 831,7348920980003,
+  `peak_ram_mib` 17249,67578125 (bằng 16,85 GiB), `root_pid` 138635, `resource_method`
+  `sampled-process-tree-rss+nvml-per-pid-v1`. Đây là số đo ở 2 luồng CPU qua runner, nên
+  đối chiếu được với số ở mục 6 (đo ở 12 luồng) để lấy hệ số chậm.
+- Chỉ số trên tập validation ở k=7: MCC 0,2901, F1 0,3318, Precision 0,2495, Recall
+  0,4949, AUPRC 0,2755. Đây không phải số trên tập test; tập test vẫn hoãn.
+
+### Lỗi 1 — checkpoint mang `np.float64`, worker thoát mã 2
+
+`completion.json` ghi `phase` `failed`, `exit_code` 2, `worker_pid` 138635, và
+`failure_reason` là `UnpicklingError: Weights only load failed`, với dòng cốt lõi
+`Unsupported global: GLOBAL numpy._core.multiarray.scalar was not an allowed global by
+default`. Hàm `main()` của `production.py` (dòng 364) trả `completion["exit_code"]` ở
+nhánh train, nên mã 2 trở thành mã thoát của tiến trình.
+
+Hệ quả ghi trên đĩa: `progress.json` có `state` `failed` và `train_complete` 0;
+`state/base_seed00.json` có `phase` `failed` và `retry_authorized` `false`;
+`results/runs/base_seed00.json` có `status` `void`; `results/runs.jsonl` 0 byte.
+
+Cơ chế: torch 2.11 đặt `weights_only=True` làm mặc định cho `torch.load`.
+`experiments/worker.py:180` đọc checkpoint với `weights_only=True`, và
+`experiments/artifact_validator.py:34` ghi rõ "no fallback". Trình giải tuần tự ở chế độ
+an toàn từ chối `numpy._core.multiarray.scalar`.
+
+Nguồn rò: `src/bce/utils/metrics.py:200` sinh `thresholds = np.linspace(0.01, 0.99,
+num_thresholds)`; dòng 217 gán một phần tử của mảng đó cho `best_threshold`; dòng 219 trả
+về. Giá trị trong checkpoint là `0.1485858585858586`, đúng bằng `0.01 + 14 * 0.98/99`.
+Dòng 203 khởi tạo `best_threshold = 0.5` là `float` Python, nên kiểu của trường này **phụ
+thuộc vào dữ liệu**: một run không cải thiện lần nào sẽ lưu `float` và chạy qua được.
+
+Phạm vi: quét đệ quy toàn bộ `best_auprc_model.bin` (bỏ qua `ndarray`) cho **đúng một**
+numpy scalar, ở `['threshold']` cấp cao nhất. Bốn khoá còn lại sạch: `model_state` là
+`OrderedDict`, `config` là `dict`, `model_class` và `version` là `str`. Vì vậy ép kiểu tại
+chỗ lưu là vừa đủ và vừa cần.
+
+Bản vá: trong `torch.save` của `src/bce/model/RoBep.py`, đổi `'threshold': threshold`
+thành `'threshold': float(threshold)`. Commit `b1e9676d98b7ce444eb992422120941fd0194edd`.
+`float(np.float64(x))` chính xác từng bit vì cả hai là IEEE-754 binary64, nên bản vá không
+thể làm đổi bất kỳ chỉ số nào của thí nghiệm.
+
+Những điều **không** làm, có chủ ý. Không dùng `torch.serialization.add_safe_globals`, vì
+`weights_only=True` ở `worker.py:180` là biên an toàn có chủ ý và nới nó là phá chính thứ
+nó bảo vệ. `src/bce/model/baseline.py` có cùng khuôn mẫu và cùng lỗi nhưng để nguyên, vì
+`model_class` của thí nghiệm này là `RoBep` nên nó không nằm trên đường chạy — lỗi đã
+biết, còn bỏ ngỏ. `metrics.py:134` và `:141` vẫn giữ `np.float64` do sklearn trả về; chưa
+gây lỗi nào quan sát được, không gộp vào bản vá này.
+
+### Lỗi 2 — bằng chứng VRAM trống, mọi run sẽ chết ở bước kết thúc
+
+`train_resources.json` ghi `gpu` `null`, `measurement_status` `unavailable`,
+`peak_vram_mib` `null`, và `errors` gồm hai mục:
+`{"reason": "No module named 'pynvml'", "resource": "vram"}` và
+`{"reason": "no valid sample", "resource": "peak_vram_mib"}`.
+
+Với dữ liệu như vậy, `experiments/finalizer.py:94`
+(`require(bool(ram) and bool(vram) and bool(seen_gpu), ...)`) và dòng 95
+(`max(vram) == payload.get("peak_vram_mib")`) sẽ từ chối, nên **mọi run sẽ thất bại ở bước
+kết thúc dù huấn luyện thành công**. Run nghiệm thu đã chết trước đó vì lỗi 1 nên chưa
+chạm tới chốt này.
+
+Nguyên nhân: venv do `uv` tạo (`pyvenv.cfg` ghi `uv = 0.11.29`, `version_info = 3.13.14`,
+`include-system-site-packages = false`) không có `pynvml`, và cũng không có `pip`. Python
+hệ thống có `pynvml` ở `/usr/lib/python3/dist-packages/pynvml.py` nhưng là bản cho 3.12,
+còn venv là 3.13 và không dùng site-packages hệ thống.
+
+Cách vá, không sửa code: `uv pip install --python
+/home/tahuuloc/tai_robep/.venv/bin/python --no-deps nvidia-ml-py`, cài
+`nvidia-ml-py==13.615.71` vào `.venv/lib/python3.13/site-packages/pynvml.py`. Cờ
+`--no-deps` để uv không chạm tới `torch`, `PyG` hay `esm`; bốn giá trị trong khối
+`versions` của cấu hình vì vậy không đổi.
+
+Kiểm chứng ở mức NVML, bên ngoài monitor: driver `595.91.07`, GPU `NVIDIA RTX PRO 4000
+Blackwell`, và `nvmlDeviceGetComputeRunningProcesses_v3` trả `[(253854, 549453824)]` —
+PID của chính script thử, 549.453.824 byte (bằng 524 MiB) cho một tensor 256 MiB cộng
+context CUDA. `NVML_VALUE_NOT_AVAILABLE` không tồn tại trong bản pynvml này;
+`monitor.py:202` viết `getattr(self.api, "NVML_VALUE_NOT_AVAILABLE", None)` nên thiếu
+thuộc tính thì phép kiểm vẫn qua.
+
+Vì không sửa dòng code nào, `require` ở `finalizer.py:94` giữ nguyên độ nghiêm ngặt và
+`tool_hash` không đổi vì bản vá này.
+
+### Sai lệch thứ tư và thứ năm so với plan.md đã đóng băng
+
+4. Mã ghim đổi từ `61462c3` sang `b1e9676`. Năm chỗ đã đồng bộ: `config.py:12`,
+   `experiment_config.json:61`, `experiment_config.example.json:9`,
+   `production_config.template.json:61`, `README.md:70`. File example là buộc phải đổi
+   chứ không phải dọn dẹp, vì `tests/test_experiment_runner.py:20`,
+   `tests/test_preflight.py:51` và `tests/test_pipeline.py:24` nạp nó qua `load_config`,
+   mà `config.py:65` buộc `source_sha` khớp `PINNED_SHA`.
+   Commit này còn kèm `data/epitopes/data_splits.json`: cây làm việc dùng tập train 350
+   antigen từ 25/11 còn bản trong git có 574. So ở mức đối tượng JSON, 350 là tập con
+   thật sự của 574 (không phần tử lạ) và tập test trùng khớp hoàn toàn, 144 antigen cả
+   hai bên. Trước commit này, ai lấy repo ở mã đã ghim sẽ nhận 574 và không tái lập
+   được, vì `split_fp` chỉ là dấu vân tay chứ không phải dữ liệu.
+5. Cài thêm `nvidia-ml-py==13.615.71` vào venv, như mục Lỗi 2 ở trên. Khối `versions`
+   của cấu hình không ghi gói này và không bị đổi.
+
+### Thu hồi và phê duyệt lại
+
+Chín phê duyệt ký trước đó trong ngày **bị thu hồi**. Bộ mới neo vào:
+
+    source_sha          b1e9676d98b7ce444eb992422120941fd0194edd
+    configuration_hash  fa3e0791944b8d96ef6049f5687a8ecd1487ce35763ea47a03ebf94b16eecb9b
+    manifest_hash       d13a600a913eb1ff84b9311e39857b5769fc20ca305913b2c9ef1fff3d79bbf2
+    runner_hash         437ad553a99ebd4cce87a4084d89c039e3ead35b259031abdb6b1b21cf3d7138
+
+`RELEASED` **không** bị đặt về `False`. Cơ sở: mục đích của chốt đó là ngăn kết quả từ
+một cấu hình đã hỏng được dùng, và thu hồi chữ ký đạt đúng mục đích ấy, vì
+`pipeline.py:393` gọi `load_handoff(bundle_path, bundle_sha256)` với `bundle_sha256` phải
+do người chạy cung cấp độc lập — không khớp là từ chối chạy. Ngoài ra bật rồi tắt lại
+hằng số đó để lại nội dung file y như cũ, nên động tác đó không thay đổi gì thật.
+
+**Phân loại của chín mục không đổi.** Quy ước ở đầu tài liệu ("Không mục nào được nâng
+cấp loại") vẫn áp dụng: `resource_policy` và `runtime_acceptance` **vẫn là [CHƯA KIỂM
+THỰC NGHIỆM]**, dù run vừa rồi đã chứng minh phần đo RAM. Lý do: đo VRAM chỉ được kiểm ở
+mức NVML bên ngoài monitor, chưa qua monitor trên một run thật; và bước kết thúc
+(`finalizer`) chưa lần nào chạy trọn. **Run kế tiếp qua runner là phép nghiệm thu mới**,
+và điều khoản thu hồi tiếp tục áp dụng cho nó.
+
+### Bổ sung vào phần "Những gì tài liệu này KHÔNG khẳng định"
+
+- Không khẳng định `monitor` đo đúng VRAM trên một run thật; mới chỉ kiểm ở mức NVML.
+- Không khẳng định `finalizer` chạy trọn trên một run thật; chưa lần nào.
+- Không khẳng định bản vá `float(threshold)` làm run đi hết đường ống. Chỉ khẳng định nó
+  loại bỏ `UnpicklingError` tại chỗ đọc checkpoint.

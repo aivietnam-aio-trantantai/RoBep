@@ -1,0 +1,10 @@
+{
+  "artifact_kind": "PRODUCTION",
+  "completed": 30,
+  "reason": null,
+  "skipped": 0,
+  "state": "complete",
+  "steps": 58,
+  "train_complete": 0,
+  "workspace": "/home/tahuuloc/robep_runs"
+}
