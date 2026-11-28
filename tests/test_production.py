@@ -92,7 +92,9 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(ValidationError): p.load_handoff(self.bundle_path,"0"*64)
 
     def test_all_public_execution_boundaries_remain_locked(self):
-        with patch.object(p,"validate_request",side_effect=self.validated), patch.object(RoBepAdapter,"_import_source") as source:
+        # Kiem CO CHE khoa, khong kiem trang thai hien tai cua repo: RELEASED da
+        # mo tu 2026-11-27 (plan.md muc 12), nen test tu dong khoa lai.
+        with patch.object(p,"RELEASED",False), patch.object(p,"validate_request",side_effect=self.validated), patch.object(RoBepAdapter,"_import_source") as source:
             for operation in (lambda:p.train_worker(self.request),lambda:p.evaluation_worker(self.request),
                               lambda:p.finalizer(self.request,"missing"),lambda:p.launch(self.request,"train"),
                               lambda:run_handoff(None,None,self.workspace),lambda:RoBepAdapter(REPO).import_source()):

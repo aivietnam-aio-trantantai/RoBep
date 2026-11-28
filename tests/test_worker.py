@@ -316,8 +316,12 @@ class WorkerTests(unittest.TestCase):
             cls("train")
 
     def test_real_adapter_locked(self):
-        with self.assertRaisesRegex(RuntimeError, "LOCKED"): RoBepAdapter(REPO).import_source()
-        self.assertEqual(run_worker(self.request, RoBepAdapter(REPO))["phase"], "failed")
+        # Kiem CO CHE khoa, khong kiem trang thai repo: RELEASED da mo tu
+        # 2026-11-27 (plan.md muc 12). Neu khong khoa lai, import_source() nap
+        # that va dua torch vao sys.modules, lam hai test sau trong lop nay do.
+        with patch("experiments.production.RELEASED", False):
+            with self.assertRaisesRegex(RuntimeError, "LOCKED"): RoBepAdapter(REPO).import_source()
+            self.assertEqual(run_worker(self.request, RoBepAdapter(REPO))["phase"], "failed")
 
     def test_real_cli_locked_before_import(self):
         path = self.f.root / "request.json"
